@@ -22,14 +22,15 @@ public class UserService {
     public User registerUser(User input) {
         if (input.getUsername()==null || !input.getUsername().matches("[A-Za-z0-9_]{3,50}"))
             throw new IllegalArgumentException("Tên đăng nhập cần 3–50 chữ, số hoặc dấu gạch dưới.");
-        if (input.getFullName()==null || input.getFullName().isBlank() || input.getPhone()==null || input.getPhone().isBlank())
+        if (input.getFullName()==null || input.getFullName().isBlank() || input.getFullName().length()>255 || input.getPhone()==null || input.getPhone().isBlank() || input.getPhone().length()>30)
             throw new IllegalArgumentException("Vui lòng nhập họ tên và số điện thoại.");
-        if (input.getEmail()==null || !input.getEmail().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
+        if (input.getEmail()==null || input.getEmail().length()>255 || !input.getEmail().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
             throw new IllegalArgumentException("Email không hợp lệ.");
         if (input.getPassword()==null || input.getPassword().length()<6 || input.getPassword().length()>72)
             throw new IllegalArgumentException("Mật khẩu cần từ 6 đến 72 ký tự.");
         if (users.existsByUsername(input.getUsername()) || users.existsByEmail(input.getEmail()))
             throw new IllegalArgumentException("Tên đăng nhập hoặc email đã tồn tại.");
+        if (input.getAddress()!=null && input.getAddress().length()>255) throw new IllegalArgumentException("Địa chỉ tối đa 255 ký tự.");
         User user = new User();
         user.setUsername(input.getUsername()); user.setFullName(input.getFullName());
         user.setEmail(input.getEmail()); user.setPhone(input.getPhone()); user.setAddress(input.getAddress());

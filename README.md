@@ -1,30 +1,12 @@
-# Quản lý thư viện — Nhóm 5 — Sprint 2
+# Quản lý thư viện — Nhóm 5
 
-Phiên bản giới hạn ở Sprint 1 và Sprint 2 theo kế hoạch của nhóm.
-Ngày chuẩn bị: 25/10/2026. Sprint 2 dự kiến kết thúc 01/11/2026;
-việc có mã nguồn không thay thế biên bản review hoặc nghiệm thu của nhóm.
+Bản đầy đủ theo 14 User Story và ERD mới, có phiếu mượn nhiều sách.
+Phát triển từ [code Nhóm 4](https://github.com/Daoxuanxam/Nh-m-4-QLDACNTT), commit `c2db207bb388ea77fd371b9ed2333defe842d196`, tải ngày 02/12/2026.
+Nhánh `sprint-2` giữ phiên bản trước. Bản này không còn giới hạn Sprint 2.
 
-## Phạm vi
+## Chạy trên Windows
 
-| Sprint | User Story | Chức năng |
-| --- | --- | --- |
-| 1 | US-01 | Đăng ký độc giả, xác nhận mật khẩu, tạo thẻ |
-| 1 | US-06, US-07 | Đăng nhập, phân quyền Admin/Độc giả, đăng xuất |
-| 1 | US-08 | Thêm/sửa/xóa sách và thể loại; chặn xóa dữ liệu đang được sử dụng |
-| 1 | US-02 | Tra cứu tên/tác giả, lọc thể loại và còn sách, sắp xếp |
-| 2 | US-09 | Tìm độc giả, sửa hồ sơ/thẻ, khóa/mở tài khoản |
-| 2 | US-03 | Đăng ký mượn, kiểm tra tồn kho, yêu cầu trùng, hạn thẻ và sách quá hạn |
-| 2 | US-10 | Duyệt PENDING → CONFIRMED; từ chối kèm lý do → REJECTED |
-| 2 | US-11 | Xác nhận phí và giao sách → BORROWED; giảm tồn, lưu người và thời gian xác nhận |
-
-Chưa bao gồm giao diện/API trả sách, gia hạn, cảnh báo hạn trả, báo cáo thống kê,
-đánh giá sách hoặc quản lý nhân viên. Trang quản trị là menu thao tác, chưa có biểu đồ thống kê.
-Các trường/trạng thái dữ liệu trả sách và quá hạn được giữ làm nền cho sprint tiếp theo;
-kiểm tra sách quá hạn khi đăng ký mượn thuộc tiêu chí Sprint 2.
-
-## Chạy trên Windows PowerShell
-
-Yêu cầu JDK 17 và MySQL 8 đang chạy. Maven Wrapper tự tải Maven và thư viện.
+Yêu cầu JDK 17+, MySQL 8.0.16+ đang chạy. Thực hiện từng dòng PowerShell:
 
 ```powershell
 cd D:\QLDA\PRJ\Nhom5_QLDA
@@ -33,60 +15,106 @@ $env:DB_PASSWORD = 'MAT_KHAU_MYSQL_CUA_BAN'
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"
 ```
 
-Database mặc định là `quanlythuvien_nhom5`, tách khỏi database project nguồn.
-Tài khoản MySQL cần quyền tạo database và cập nhật bảng; có thể tạo database trước rồi cấp quyền.
-Để dùng database khác, đặt biến `DB_URL`. Cấu hình URL mặc định dành cho MySQL trên máy cá nhân.
-Không đưa mật khẩu MySQL thật vào source hoặc commit.
-
-Profile `demo` thêm 3 thể loại, 6 sách giả lập và tài khoản độc giả có thẻ.
-Chạy lại không tạo trùng dữ liệu mẫu và không ghi đè tài khoản đã tồn tại.
-Những lần sau có thể chạy ` .\mvnw.cmd spring-boot:run` mà không cần profile.
+Mở http://localhost:8080. Nếu cổng bận, thêm `"-Dspring-boot.run.arguments=--server.port=8082"` vào lệnh chạy và dùng cổng 8082.
+Dừng bằng Ctrl+C. Lần sau có thể bỏ profile demo vì dữ liệu đã lưu.
+Trong IDE: chạy `src/main/java/qltv/com/LibraryApplication.java`, cấu hình các biến môi trường tương tự.
 
 | Vai trò | Tài khoản | Mật khẩu ban đầu |
 | --- | --- | --- |
-| Admin (tạo khi chưa tồn tại) | admin | admin123 |
+| Admin | admin | admin123 |
 | Độc giả (profile demo) | reader01 | Reader123456 |
 
-Các tài khoản trên dành cho demo local. Không sử dụng mật khẩu mẫu khi triển khai công khai.
+Profile demo thêm 3 thể loại, 6 sách và độc giả có thẻ; không ghi đè tài khoản đã tồn tại.
+Phí mẫu 10.000 đồng/cuốn, sửa được trong form sách; đây chưa phải biểu phí nhóm đã nghiệm thu.
+Tài khoản mặc định dùng cho demo local, cần đổi thông tin bootstrap trước khi triển khai công khai.
+Bootstrap và Chart.js dùng CDN, cần Internet để tải đầy đủ giao diện/biểu đồ.
 
-## Màn hình
+## Database và ERD
 
-- Kho sách: http://localhost:8080/books/list
-- Đăng nhập: http://localhost:8080/auth/login
-- Đăng ký: http://localhost:8080/auth/register
-- Trang chủ độc giả: http://localhost:8080/user/home
-- Phiếu mượn cá nhân: http://localhost:8080/user/my-borrows
-- Hồ sơ cá nhân: http://localhost:8080/user/profile
-- Trang quản trị: http://localhost:8080/admin/dashboard
-- Quản lý sách: http://localhost:8080/admin/books
-- Quản lý thể loại: http://localhost:8080/admin/categories
-- Quản lý độc giả: http://localhost:8080/admin/readers
-- Xử lý phiếu mượn: http://localhost:8080/admin/borrows
+Database mặc định **`quanlythuvien_nhom5_erd`**, tách khỏi hai database cũ `quanlythuvien`, `quanlythuvien_nhom5`.
+Tài khoản MySQL cần quyền tạo database/bảng; hoặc tạo database trước và cấp quyền tương ứng.
+Có thể đặt `DB_URL` để chọn database khác. Không đưa mật khẩu thật vào source.
 
-## Quy trình demo
+Flyway tự chạy [migration V1](src/main/resources/db/migration/V1__new_erd.sql); Hibernate kiểm tra schema bằng `ddl-auto=validate`.
+Bản này dùng database mới, không tự chuyển dữ liệu cũ hoặc ghép schema bằng `ddl-auto=update`.
 
-1. Đăng nhập `reader01`, mở chi tiết sách, đăng ký mượn.
-2. Đăng xuất; đăng nhập `admin`, vào Phiếu mượn, duyệt phiếu chờ.
-3. Kiểm tra phí 70.000 đồng, xác nhận nhận phí và giao sách.
-4. Kiểm tra trạng thái BORROWED, tồn kho giảm một, người/thời gian giao được lưu.
-5. Đăng nhập lại độc giả để xem phiếu; hạn trả là 14 ngày từ lúc giao sách.
+| Bảng nghiệp vụ | Nội dung |
+| --- | --- |
+| users | Tài khoản ADMIN/USER; username và email duy nhất |
+| readers | Thẻ độc giả; một user tối đa một thẻ, mã thẻ duy nhất |
+| categories | Thể loại sách, tên duy nhất |
+| books | Đầu sách, số lượng, giá, phí mượn hiện tại; thuộc một thể loại tùy chọn |
+| borrow_records | Phiếu, độc giả, trạng thái, hạn/trả/gia hạn, lý do từ chối, người/thời gian giao, tiền phạt |
+| borrow_details | Sách, số lượng, đơn giá phí lúc đăng ký; duy nhất theo cặp phiếu–sách |
 
-Phí 70.000 đồng và thời hạn 14 ngày kế thừa project nguồn, cần nhóm xác nhận khi nghiệm thu nghiệp vụ.
-CDN Bootstrap cần kết nối Internet để tải giao diện.
+Flyway có thêm bảng kỹ thuật `flyway_schema_history`, không phải thực thể nghiệp vụ.
+Tiền dùng BigDecimal / DECIMAL(12,2). Không còn reviews hoặc quản lý nhân viên vì ngoài 14 User Story.
+
+## Quy tắc nghiệp vụ
+
+- Một phiếu có nhiều dòng sách; giới hạn thẻ tính theo tổng số cuốn.
+- Gửi yêu cầu: kiểm tra thẻ/tài khoản, quá hạn, sách trùng đang hiệu lực, số lượng; tạo PENDING nhưng chưa trừ kho.
+- Admin duyệt thành CONFIRMED hoặc từ chối thành REJECTED kèm lý do bắt buộc.
+- Giao toàn phiếu: kiểm tra lại tồn, trừ đúng số lượng mỗi dòng, chuyển BORROWED, lưu người và thời gian xác nhận.
+- Hạn mượn 14 ngày từ khi giao. Gia hạn toàn phiếu tối đa một lần, thêm 7 ngày vào hạn cũ khi chưa quá hạn.
+- Cảnh báo trong 3 ngày trước hạn, cả ngày đến hạn, và khi quá hạn; không cảnh báo phiếu đã trả/từ chối.
+- Trả toàn phiếu: hoàn đúng số lượng, cập nhật số cuốn đang mượn, lưu ngày trả, chuyển RETURNED một lần.
+- Phạt toàn phiếu = 2.000 đồng × số ngày trả trễ; không nhân số sách. Không trễ thì bằng 0.
+- Tổng phí = SUM(quantity × borrow_details.borrow_fee). Đơn giá chốt lúc đăng ký, không đổi theo biểu phí về sau.
+- OVERDUE hiển thị được tính từ hạn trả, không cần tác vụ nền mỗi ngày. Khi trả, chấp nhận cả BORROWED và OVERDUE đã lưu.
+
+Chưa hỗ trợ giao/trả/gia hạn riêng từng sách trong cùng phiếu.
+US-11/12 trong kế hoạch viết “1 đơn vị”; bản nhiều sách diễn giải thành số lượng thực tế của từng dòng.
+Nhóm cần thống nhất lại cách diễn đạt này trong nghiệm thu; phần mềm không tự sửa Google Sheets.
+
+## Chức năng theo User Story
+
+| US | Chức năng | Đường dẫn |
+| --- | --- | --- |
+| US-01 | Đăng ký, xác nhận mật khẩu, tạo thẻ | /auth/register |
+| US-02 | Tìm tên/tác giả, lọc thể loại/còn sách, sắp xếp | /books/list |
+| US-03 | Đăng ký một hoặc nhiều sách | /books/detail/{id}, /user/borrow/new |
+| US-04 | Gia hạn toàn phiếu | /user/my-borrows |
+| US-05 | Cảnh báo hạn trả và tên sách | /user/my-borrows |
+| US-06 | Đăng nhập, phân quyền | /auth/login |
+| US-07 | Đăng xuất qua POST, kết thúc phiên | Nút Đăng xuất |
+| US-08 | CRUD sách và thể loại, giữ lịch sử | /admin/books, /admin/categories |
+| US-09 | Tìm/sửa hồ sơ/thẻ, khóa/mở tài khoản | /admin/readers |
+| US-10 | Duyệt/từ chối phiếu | /admin/borrows |
+| US-11 | Nhận phí và giao, lưu người/thời gian | /admin/borrows |
+| US-12 | Trả, hoàn kho, tính phạt, lịch sử | /admin/borrows |
+| US-13 | Kho sách theo thể loại/tình trạng, bảng/biểu đồ | /admin/statistics |
+| US-14 | Phiếu theo thời gian/trạng thái, top sách | /admin/statistics |
+
+Có thêm trang chủ độc giả, hồ sơ, tổng quan quản trị, phiếu chi tiết và in phiếu.
+Độc giả chỉ xem/gia hạn phiếu của mình; khóa tài khoản có hiệu lực cả với phiên đang hoạt động.
+Thống kê hoạt động lọc theo ngày tạo phiếu, gồm cả hai đầu khoảng ngày; thống kê kho luôn phản ánh hiện tại.
+Top sách đếm số cuốn đã giao (đang mượn và đã trả), không tính yêu cầu chưa giao/từ chối.
 
 ## Kiểm thử
 
+Mặc định dùng H2 trong bộ nhớ, không ghi MySQL cá nhân:
+
 ```powershell
-.\mvnw.cmd test
+.\mvnw.cmd clean test
 ```
 
-Kiểm thử dùng H2 trong bộ nhớ, không đọc/ghi database MySQL cá nhân.
-Bao gồm đăng ký và thẻ độc giả, đăng nhập, phân quyền, CSRF, khóa tài khoản,
-luồng mượn–duyệt–giao, lý do từ chối, giao lặp, hết sách, quá hạn, hồ sơ và thể loại.
-Xem giới hạn xác minh và checklist nghiệm thu tại [SPRINT2.md](SPRINT2.md).
+Để kiểm tra trên MySQL, đặt DB_USERNAME/DB_PASSWORD và chạy:
 
-## Nguồn tham khảo
+```powershell
+.\mvnw.cmd test "-Dspring.profiles.active=mysql-test"
+```
 
-Phát triển từ [Nh-m-4-QLDACNTT](https://github.com/Daoxuanxam/Nh-m-4-QLDACNTT),
-mốc nguồn `2e64310`. Giữ package `qltv.com` và tên lớp khởi động gốc để hạn chế thay đổi kỹ thuật.
-Đây là bản điều chỉnh phạm vi cho kế hoạch Nhóm 5; không phải lịch sử commit theo từng sprint của dự án nguồn.
+Profile này chỉ dùng database **`quanlythuvien_nhom5_erd_test`**, không được chứa dữ liệu người dùng thật.
+Test tích hợp rollback; test đồng thời tự dọn dữ liệu tạo ra.
+Xem [kết quả và giới hạn xác minh](VALIDATION.md). Kiểm thử kỹ thuật không thay thế nghiệm thu của nhóm.
+
+## Cấu trúc source
+
+- `entity`, `repository`: mô hình ERD và truy vấn.
+- `service`: nghiệp vụ, giao dịch và khóa dữ liệu.
+- `controller`, `templates`: Spring MVC / Thymeleaf.
+- `db/migration`: schema có phiên bản.
+- `src/test`: kiểm thử H2 và MySQL.
+
+Giữ package `qltv.com` từ code tham khảo; entry point là `LibraryApplication`, artifact là `quanlythuvien_nhom5`.

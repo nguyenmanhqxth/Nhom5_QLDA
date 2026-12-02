@@ -97,7 +97,8 @@ public class DemoDataInitializer implements CommandLineRunner {
         book.setCategory(category);
         book.setTotalCopies(copies);
         book.setAvailableCopies(copies);
-        book.setPrice(price);
+        book.setPrice(java.math.BigDecimal.valueOf(price));
+        book.setBorrowFee(new java.math.BigDecimal("10000.00"));
         book.setStatus(Book.BookStatus.AVAILABLE);
         books.save(book);
     }

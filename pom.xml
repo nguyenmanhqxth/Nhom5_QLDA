@@ -10,11 +10,13 @@
         <version>3.2.0</version>
     </parent>
     <groupId>qltv.com</groupId>
-    <artifactId>quanlythuvien_nhom4</artifactId>
+    <artifactId>quanlythuvien_nhom5</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>quanlythuvien_nhom4</name>
+    <name>quanlythuvien_nhom5</name>
 
     <dependencies>
+        <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-core</artifactId></dependency>
+        <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-mysql</artifactId></dependency>
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>

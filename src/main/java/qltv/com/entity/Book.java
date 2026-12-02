@@ -1,6 +1,7 @@
 package qltv.com.entity;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
@@ -22,7 +23,10 @@ public class Book {
     private int availableCopies;
     private String description;
     private String coverImage;
-    private double price;
+    @Column(nullable=false,precision=12,scale=2)
+    private BigDecimal price = BigDecimal.ZERO;
+    @Column(nullable=false,precision=12,scale=2)
+    private BigDecimal borrowFee = new BigDecimal("70000.00");
 
     @ManyToOne
     @JoinColumn(name = "category_id")
@@ -64,9 +68,11 @@ public class Book {
     public String getCoverImage() { return coverImage; }
     public void setCoverImage(String coverImage) { this.coverImage = coverImage; }
 
-    public double getPrice() { return price; }
-    public void setPrice(double price) { this.price = price; }
+    public BigDecimal getPrice() { return price; }
+    public void setPrice(BigDecimal price) { this.price = price; }
 
+    public BigDecimal getBorrowFee() { return borrowFee; }
+    public void setBorrowFee(BigDecimal fee) { borrowFee=fee; }
     public Category getCategory() { return category; }
     public void setCategory(Category category) { this.category = category; }
 

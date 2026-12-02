@@ -1,8 +1,12 @@
-<!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Phiếu mượn của tôi')}"></head>
-<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4">
-<h1 class="h3 mb-4">Phiếu mượn của tôi</h1><div th:replace="~{fragments/layout :: messages}"></div>
-
-<div class="table-responsive card"><table class="table"><thead><tr><th>Sách</th><th>Mã phiếu</th><th>Trạng thái</th><th>Phí</th><th>Hạn trả</th><th>Ghi chú</th><th>Chi tiết</th></tr></thead><tbody><tr th:each="b : ${borrows}"><td th:text="${b.book.title}"></td><td th:text="${b.receiptCode}"></td><td th:text="${b.status}"></td><td th:text="${b.borrowFee}"></td><td th:text="${b.dueDate}"></td><td th:text="${b.notes}"></td><td><a th:href="@{/user/receipt/{id}(id=${b.id})}">Xem phiếu</a></td></tr></tbody></table></div><p th:if="${#lists.isEmpty(borrows)}">Bạn chưa có phiếu mượn.</p>
+<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4"><h1 class="h3 mb-4">Phiếu mượn của tôi</h1><div th:replace="~{fragments/layout :: messages}"></div>
+<p>Giao, trả và gia hạn toàn bộ sách trên cùng một phiếu. Chỉ gia hạn một lần, thêm 7 ngày khi chưa quá hạn.</p>
+<div th:each="b : ${borrows}" class="card p-3 mb-3"><div class="d-flex justify-content-between flex-wrap gap-2"><h2 class="h5" th:text="${b.receiptCode}"></h2><span class="badge bg-primary align-self-start" th:text="${b.displayStatus}"></span></div>
+<ul class="ps-3 mb-0"><li th:each="d : ${b.details}"><span th:text="${d.book.title}"></span> × <strong th:text="${d.quantity}"></strong></li></ul>
+<div th:if="${b.overdue}" class="alert alert-danger mt-3">Phiếu quá hạn — trễ <strong th:text="${-b.daysToDue}"></strong> ngày. Hạn trả: <span th:text="${b.dueDate}"></span>.</div>
+<div th:if="${b.dueSoon}" class="alert alert-warning mt-3">Sắp đến hạn — còn <strong th:text="${b.daysToDue}"></strong> ngày. Hạn trả: <span th:text="${b.dueDate}"></span>.</div>
+<p class="mt-2">Phí mượn: <span th:text="${b.totalFee}"></span> đ · Phí phạt: <span th:text="${b.fineAmount}"></span> đ · Hạn trả: <span th:text="${b.dueDate}"></span></p>
+<p th:if="${b.rejectionReason != null}" th:text="${'Lý do từ chối: ' + b.rejectionReason}"></p><div class="d-flex gap-2"><a class="btn btn-outline-primary" th:href="@{/user/receipt/{id}(id=${b.id})}">Xem phiếu</a><form th:if="${b.renewable}" th:action="@{/user/renew/{id}(id=${b.id})}" method="post"><button class="btn btn-primary">Gia hạn toàn phiếu</button></form></div></div>
+<p th:if="${#lists.isEmpty(borrows)}">Bạn chưa có phiếu mượn.</p>
 </main></body></html>

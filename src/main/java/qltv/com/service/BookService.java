@@ -3,7 +3,7 @@ package qltv.com.service;
 import qltv.com.entity.Book;
 import qltv.com.entity.BorrowRecord;
 import qltv.com.repository.BookRepository;
-import qltv.com.repository.BorrowRecordRepository;
+import qltv.com.repository.BorrowDetailRepository;
 import qltv.com.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,14 +14,14 @@ import java.util.stream.Collectors;
 public class BookService {
     private final BookRepository bookRepository;
     private final CategoryRepository categoryRepository;
-    private final BorrowRecordRepository borrowRecordRepository;
+    private final BorrowDetailRepository borrowDetailRepository;
 
     public BookService(BookRepository bookRepository,
                        CategoryRepository categoryRepository,
-                       BorrowRecordRepository borrowRecordRepository) {
+                       BorrowDetailRepository borrowDetailRepository) {
         this.bookRepository = bookRepository;
         this.categoryRepository = categoryRepository;
-        this.borrowRecordRepository = borrowRecordRepository;
+        this.borrowDetailRepository = borrowDetailRepository;
     }
 
     public List<Book> findAll() { return bookRepository.findAll(); }
@@ -36,7 +36,7 @@ public class BookService {
         return bookRepository.searchByTitleOrAuthor(keyword);
     }
 
-    public List<Book> findAvailable() { return bookRepository.findAll().stream().filter(b -> b.getAvailableCopies() > 0).toList(); }
+    public List<Book> findAvailable() { return bookRepository.findAll().stream().filter(b -> b.getAvailableCopies()>0).toList(); }
 
     public List<Book> findByCategory(Long categoryId) {
         return bookRepository.findByCategoryId(categoryId);
@@ -86,26 +86,37 @@ public class BookService {
         return books;
     }
 
-    public Book save(Book book, Long categoryId) {
-        if (book.getTitle()==null || book.getTitle().isBlank() || book.getTotalCopies()<0
-            || book.getAvailableCopies()<0 || book.getAvailableCopies()>book.getTotalCopies()
-            || !Double.isFinite(book.getPrice()) || book.getPrice()<0)
-            throw new IllegalArgumentException("Thông tin sách hoặc số lượng không hợp lệ.");
-        if (categoryId != null && categoryId > 0) {
-            categoryRepository.findById(categoryId).ifPresent(book::setCategory);
-        } else {
-            book.setCategory(null);
-        }
-        book.setStatus(book.getAvailableCopies() > 0
-            ? Book.BookStatus.AVAILABLE
-            : Book.BookStatus.OUT_OF_STOCK);
-        return bookRepository.save(book);
-    }
 
     @Transactional
+    public Book save(Book input,Long categoryId) {
+        if (input.getTitle()==null || input.getTitle().isBlank() || input.getTitle().length()>255
+            || input.getTotalCopies()<0 || input.getPrice()==null || input.getBorrowFee()==null
+            || input.getPrice().signum()<0 || input.getBorrowFee().signum()<0
+            || input.getPrice().scale()>2 || input.getBorrowFee().scale()>2
+            || input.getPrice().compareTo(new java.math.BigDecimal("9999999999.99"))>0
+            || input.getBorrowFee().compareTo(new java.math.BigDecimal("9999999999.99"))>0)
+            throw new IllegalArgumentException("Tên sách, số lượng, giá hoặc phí không hợp lệ.");
+        Book book;
+        if (input.getId()==null) {
+            book=new Book(); book.setAvailableCopies(input.getTotalCopies());
+        } else {
+            book=bookRepository.lockById(input.getId()).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sách."));
+            int checkedOut=book.getTotalCopies()-book.getAvailableCopies();
+            if (input.getTotalCopies()<checkedOut) throw new IllegalArgumentException("Tổng số bản không thể nhỏ hơn số bản đang mượn.");
+            book.setAvailableCopies(input.getTotalCopies()-checkedOut);
+        }
+        book.setTitle(input.getTitle().trim()); book.setAuthor(input.getAuthor()); book.setPublisher(input.getPublisher());
+        book.setIsbn(input.getIsbn()); book.setPublishDate(input.getPublishDate()); book.setDescription(input.getDescription());
+        book.setCoverImage(input.getCoverImage()); book.setPrice(input.getPrice()); book.setBorrowFee(input.getBorrowFee());
+        book.setTotalCopies(input.getTotalCopies());
+        book.setCategory(categoryId==null ? null : categoryRepository.findById(categoryId).orElseThrow(() -> new IllegalArgumentException("Thể loại không tồn tại.")));
+        book.setStatus(book.getAvailableCopies()>0 ? Book.BookStatus.AVAILABLE : Book.BookStatus.OUT_OF_STOCK);
+        return bookRepository.save(book);
+    }
+    @Transactional
     public void delete(Long id) {
-        if (borrowRecordRepository.existsByBookId(id))
-            throw new IllegalArgumentException("Không thể xóa sách đã có phiếu mượn.");
+        bookRepository.lockById(id).orElseThrow();
+        if (borrowDetailRepository.existsByBookId(id)) throw new IllegalArgumentException("Sách đã có lịch sử mượn, không thể xóa.");
         bookRepository.deleteById(id);
     }
 

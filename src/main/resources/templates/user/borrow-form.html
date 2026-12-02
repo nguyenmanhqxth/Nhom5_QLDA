@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Đăng ký mượn nhiều sách')}"></head>
+<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4"><h1 class="h3 mb-4">Đăng ký mượn nhiều sách</h1><div th:replace="~{fragments/layout :: messages}"></div>
+<p>Nhập số cuốn muốn mượn; để 0 với sách không chọn. Giới hạn tính theo tổng số cuốn trên thẻ.</p>
+<form th:action="@{/user/borrow}" method="post"><div class="table-responsive card"><table class="table"><thead><tr><th>Sách</th><th>Tác giả</th><th>Còn</th><th>Phí mỗi cuốn (đ)</th><th>Số lượng chọn</th></tr></thead><tbody><tr th:each="b : ${books}"><td th:text="${b.title}"></td><td th:text="${b.author}"></td><td th:text="${b.availableCopies}"></td><td th:text="${b.borrowFee}"></td><td><input type="hidden" name="bookId" th:value="${b.id}"><input aria-label="Số lượng chọn" name="quantity" type="number" min="0" th:max="${b.availableCopies}" value="0" class="form-control" required></td></tr></tbody></table></div><button class="btn btn-primary mt-3" th:disabled="${#lists.isEmpty(books)}">Gửi yêu cầu mượn</button></form>
+</main></body></html>

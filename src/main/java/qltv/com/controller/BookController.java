@@ -1,112 +1,44 @@
 package qltv.com.controller;
-
-import qltv.com.entity.*;
+import qltv.com.entity.Book;
 import qltv.com.repository.CategoryRepository;
-import qltv.com.service.*;
+import qltv.com.service.BookService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-@Controller
-public class BookController {
-    private final BookService bookService;
-    private final CategoryRepository categoryRepository;
-
-    public BookController(BookService bookService,
-                          CategoryRepository categoryRepository) {
-        this.bookService = bookService;
-        this.categoryRepository = categoryRepository;
-
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+@Controller public class BookController {
+    private final BookService books; private final CategoryRepository categories;
+    public BookController(BookService books,CategoryRepository categories) { this.books=books; this.categories=categories; }
+    @GetMapping("/admin/books") public String adminBooks(@RequestParam(defaultValue="") String search,Model m) {
+        m.addAttribute("books",search.isBlank()?books.findAll():books.searchByTitle(search)); m.addAttribute("search",search); return "admin/books";
     }
-
-    // ===== ADMIN =====
-    @GetMapping("/admin/books")
-    public String adminBooks(Model model,
-                             @RequestParam(required = false) String search) {
-        if (search != null && !search.isEmpty()) {
-            model.addAttribute("books", bookService.searchByTitle(search));
-            model.addAttribute("search", search);
-        } else {
-            model.addAttribute("books", bookService.findAll());
-        }
-        model.addAttribute("categories", categoryRepository.findAll());
-        return "admin/books";
+    @GetMapping({"/admin/books/new","/admin/books/edit/{id}"}) public String form(@PathVariable(required=false) Long id,Model m) {
+        m.addAttribute("book",id==null?new Book():books.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        m.addAttribute("categories",categories.findAll()); return "admin/book-form";
     }
-
-    @GetMapping("/admin/books/new")
-    public String newBookForm(Model model) {
-        model.addAttribute("book", new Book());
-        model.addAttribute("categories", categoryRepository.findAll());
-        return "admin/book-form";
-    }
-
-    @GetMapping("/admin/books/edit/{id}")
-    public String editBookForm(@PathVariable Long id, Model model) {
-        Book book = bookService.findById(id)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy sách"));
-        model.addAttribute("book", book);
-        model.addAttribute("categories", categoryRepository.findAll());
-        return "admin/book-form";
-    }
-
-    @PostMapping("/admin/books/save")
-    public String saveBook(@ModelAttribute Book book,
-                           @RequestParam(name = "categoryId", required = false) Long categoryId,
-                           RedirectAttributes ra) {
-        try { bookService.save(book, categoryId); }
-        catch (IllegalArgumentException e) {
-            ra.addFlashAttribute("error",e.getMessage()); return "redirect:/admin/books";
-        }
-        ra.addFlashAttribute("success",
-            book.getId() != null ? "Cập nhật sách thành công!" : "Thêm sách thành công!");
+    @PostMapping("/admin/books/save") public String save(@ModelAttribute Book book,@RequestParam(required=false) Long categoryId,RedirectAttributes ra) {
+        try { books.save(book,categoryId); ra.addFlashAttribute("success","Đã lưu sách."); }
+        catch (IllegalArgumentException e) { ra.addFlashAttribute("error",e.getMessage()); }
         return "redirect:/admin/books";
     }
-
-    @PostMapping("/admin/books/delete/{id}")
-    public String deleteBook(@PathVariable Long id, RedirectAttributes ra) {
-        try {
-            bookService.delete(id);
-            ra.addFlashAttribute("success", "Xóa sách thành công!");
-        } catch (RuntimeException e) {
-            ra.addFlashAttribute("error", e.getMessage());
-        }
+    @PostMapping("/admin/books/delete/{id}") public String delete(@PathVariable Long id,RedirectAttributes ra) {
+        try { books.delete(id); ra.addFlashAttribute("success","Đã xóa sách."); }
+        catch (IllegalArgumentException e) { ra.addFlashAttribute("error",e.getMessage()); }
         return "redirect:/admin/books";
     }
-
-    // ===== TRANG CHỦ — chỉ hiện 6 sách mới nhất =====
-    @GetMapping({"/user/home"})
-    public String home(Model model) {
-        model.addAttribute("books", bookService.findLatest6());
-        model.addAttribute("categories", categoryRepository.findAll());
-        model.addAttribute("totalBooks", bookService.count());
-        return "user/home";
+    @GetMapping("/user/home") public String home(Model m) {
+        m.addAttribute("books",books.findLatest6()); m.addAttribute("categories",categories.findAll());
+        m.addAttribute("totalBooks",books.count()); return "user/home";
     }
-
-    // ===== KHO SÁCH — đầy đủ tìm kiếm + lọc + sắp xếp =====
-    @GetMapping("/books/list")
-    public String bookList(Model model,
-                           @RequestParam(required = false) String search,
-                           @RequestParam(required = false) Long categoryId,
-                           @RequestParam(required = false) String sort,
-                           @RequestParam(required = false, defaultValue = "false") boolean availableOnly) {
-
-        model.addAttribute("books",
-            bookService.findWithFilters(search, categoryId, sort, availableOnly));
-        model.addAttribute("categories", categoryRepository.findAll());
-        model.addAttribute("search", search);
-        model.addAttribute("selectedCategory", categoryId);
-        model.addAttribute("sort", sort);
-        model.addAttribute("availableOnly", availableOnly);
-        return "user/book-list";
+    @GetMapping("/books/list") public String list(@RequestParam(required=false) String search,@RequestParam(required=false) Long categoryId,
+        @RequestParam(required=false) String sort,@RequestParam(defaultValue="false") boolean availableOnly,Model m) {
+        m.addAttribute("books",books.findWithFilters(search,categoryId,sort,availableOnly));
+        m.addAttribute("categories",categories.findAll()); m.addAttribute("search",search); m.addAttribute("selectedCategory",categoryId);
+        m.addAttribute("sort",sort); m.addAttribute("availableOnly",availableOnly); return "user/book-list";
     }
-
-    // ===== CHI TIẾT SÁCH =====
-    @GetMapping("/books/detail/{id}")
-    public String bookDetail(@PathVariable Long id, Model model) {
-        Book book = bookService.findById(id)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy sách"));
-        model.addAttribute("book", book);
-        return "user/book-detail";
+    @GetMapping("/books/detail/{id}") public String detail(@PathVariable Long id,Model m) {
+        m.addAttribute("book",books.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND))); return "user/book-detail";
     }
 }

@@ -15,6 +15,7 @@ public class Reader {
     @JoinColumn(name = "user_id", unique = true)
     private User user;
 
+    @Column(unique=true,nullable=false)
     private String readerCode;
     private LocalDate memberSince;
     private LocalDate memberExpiry;

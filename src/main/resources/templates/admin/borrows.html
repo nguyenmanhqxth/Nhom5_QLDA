@@ -1,13 +1,277 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Quản lý mượn trả')}"></head>
-<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4"><h1 class="h3 mb-4">Quản lý mượn trả</h1><div th:replace="~{fragments/layout :: messages}"></div>
-<form method="get" class="row g-2 mb-3"><div class="col-md-6"><input name="search" th:value="${search}" class="form-control" placeholder="Mã phiếu, họ tên hoặc số điện thoại"></div><div class="col-md-4"><select name="status" class="form-select"><option value="">Tất cả trạng thái</option><option th:each="s : ${T(qltv.com.entity.BorrowRecord.BorrowStatus).values()}" th:value="${s}" th:text="${s}" th:selected="${s.name()==status}"></option></select></div><div class="col-md-2"><button class="btn btn-primary w-100">Lọc phiếu</button></div></form>
-<div th:each="b : ${borrows}" class="card p-3 mb-3"><div class="row g-3"><div class="col-md-7"><h2 class="h5" th:text="${b.receiptCode}"></h2><p><strong th:text="${b.reader.user.fullName}"></strong> · <span th:text="${b.reader.readerCode}"></span> · <span th:text="${b.reader.user.phone}"></span></p>
-<ul class="ps-3 mb-0"><li th:each="d : ${b.details}"><span th:text="${d.book.title}"></span> × <strong th:text="${d.quantity}"></strong></li></ul>
-<p class="mt-2">Trạng thái: <strong th:text="${b.displayStatus}"></strong> · Hạn trả: <span th:text="${b.dueDate}"></span></p><p>Phí: <span th:text="${b.totalFee}"></span> đ · Phạt đã ghi nhận: <span th:text="${b.fineAmount}"></span> đ</p>
-<p th:if="${b.confirmedBy != null}">Người giao: <span th:text="${b.confirmedBy.username}"></span> · <span th:text="${b.confirmedAt}"></span></p><p th:text="${b.rejectionReason}"></p></div>
-<div class="col-md-5"><div th:if="${b.status.name() == 'PENDING'}"><form th:action="@{/admin/borrows/approve/{id}(id=${b.id})}" method="post"><button class="btn btn-success">Duyệt phiếu</button></form><form th:action="@{/admin/borrows/reject/{id}(id=${b.id})}" method="post" class="d-flex gap-2 mt-2"><input name="reason" class="form-control" required maxlength="255" placeholder="Lý do từ chối"><button class="btn btn-outline-danger">Từ chối</button></form></div>
-<form th:if="${b.status.name() == 'CONFIRMED'}" th:action="@{/admin/borrows/confirm-payment/{id}(id=${b.id})}" method="post"><button class="btn btn-success" onclick="return confirm('Đã nhận phí và giao đủ toàn bộ sách?')">Nhận phí và giao sách</button></form>
-<form th:if="${b.status.name() == 'BORROWED' or b.status.name() == 'OVERDUE'}" th:action="@{/admin/borrows/return/{id}(id=${b.id})}" method="post"><button class="btn btn-primary" onclick="return confirm('Đã nhận đủ toàn bộ sách trên phiếu?')">Xác nhận trả toàn phiếu</button></form>
-<a class="btn btn-outline-primary mt-2" th:href="@{/admin/borrows/receipt/{id}(id=${b.id})}">Xem / In phiếu</a></div></div></div><p th:if="${#lists.isEmpty(borrows)}">Không có phiếu phù hợp.</p>
-</main></body></html>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý phiếu mượn - Thư Viện Tri Thức Việt</title>
+    <th:block th:replace="~{fragments/head :: commonAssets}"></th:block>
+    <link th:href="@{/css/admin.css}" rel="stylesheet">
+</head>
+<body>
+<div class="wrapper">
+    <th:block th:replace="~{fragments/admin-layout :: sidebar('borrows')}"></th:block>
+
+    <div id="content">
+        <header th:replace="~{fragments/admin-layout :: topbar('Quản lý phiếu mượn', ${pendingCount})}"></header>
+
+        <main id="main-content" class="admin-main" tabindex="-1">
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-4" role="status">
+                <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+                <div class="alert-content" th:text="${success}"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+            </div>
+            <div th:if="${warning}" class="alert alert-warning alert-dismissible fade show mb-4" role="status">
+                <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-alert-triangle"/></svg>
+                <div class="alert-content" th:text="${warning}"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+                <div class="alert-content" th:text="${error}"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+            </div>
+
+            <!-- SEARCH & STATUS FILTER TOOLBAR -->
+            <section class="toolbar-card" aria-label="Bộ lọc phiếu mượn">
+                <form th:action="@{/admin/borrows}" method="get" class="d-flex gap-2 flex-wrap mb-3">
+                    <input type="hidden" name="status" th:value="${status}">
+                    <div class="input-icon-wrap flex-grow-1" style="max-width:420px">
+                        <label for="borrowSearchInput" class="sr-only">Tìm phiếu mượn</label>
+                        <span class="input-leading-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-sm"><use href="#icon-search"/></svg>
+                        </span>
+                        <input type="search" id="borrowSearchInput" name="search" th:value="${search}"
+                               class="form-control has-leading-icon"
+                               placeholder="Mã phiếu, tên/mã thẻ/SĐT độc giả hoặc tên sách...">
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-search"/></svg>
+                        <span>Tìm kiếm</span>
+                    </button>
+                    <a th:href="@{/admin/borrows}" class="btn btn-outline-secondary">
+                        <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-refresh"/></svg>
+                        <span>Đặt lại</span>
+                    </a>
+                </form>
+
+                <nav class="status-pills" aria-label="Lọc theo trạng thái phiếu mượn">
+                    <a th:href="@{/admin/borrows}" class="status-pill"
+                       th:classappend="${status == null or #strings.isEmpty(status)} ? ' active' : ''">
+                        <span>Tất cả</span>
+                    </a>
+                    <a th:href="@{/admin/borrows(status='PENDING')}" class="status-pill"
+                       th:classappend="${status == 'PENDING'} ? ' active' : ''">
+                        <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-clock"/></svg>
+                        <span>Chờ duyệt</span>
+                    </a>
+                    <a th:href="@{/admin/borrows(status='CONFIRMED')}" class="status-pill"
+                       th:classappend="${status == 'CONFIRMED'} ? ' active' : ''">
+                        <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-banknote"/></svg>
+                        <span>Chờ giao sách</span>
+                    </a>
+                    <a th:href="@{/admin/borrows(status='BORROWED')}" class="status-pill"
+                       th:classappend="${status == 'BORROWED'} ? ' active' : ''">
+                        <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-book-open"/></svg>
+                        <span>Đang mượn</span>
+                    </a>
+                    <a th:href="@{/admin/borrows(status='RETURNED')}" class="status-pill"
+                       th:classappend="${status == 'RETURNED'} ? ' active' : ''">
+                        <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-check"/></svg>
+                        <span>Đã trả</span>
+                    </a>
+                    <a th:href="@{/admin/borrows(status='REJECTED')}" class="status-pill"
+                       th:classappend="${status == 'REJECTED'} ? ' active' : ''">
+                        <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-ban"/></svg>
+                        <span>Từ chối</span>
+                    </a>
+                </nav>
+            </section>
+
+            <!-- BORROWS TABLE -->
+            <section class="card overflow-hidden" aria-labelledby="borrowsTableHeading">
+                <div class="card-header">
+                    <h2 id="borrowsTableHeading" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                        <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-clipboard-list"/></svg>
+                        <span>Danh sách phiếu mượn</span>
+                        <span class="status-badge status-badge-primary tabular-nums"
+                              th:text="${pagination.page.totalElements}"></span>
+                    </h2>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Mã phiếu</th>
+                                    <th>Độc giả</th>
+                                    <th>Sách mượn</th>
+                                    <th>Phí mượn</th>
+                                    <th>Tiền phạt</th>
+                                    <th>Ngày mượn</th>
+                                    <th>Hạn trả</th>
+                                    <th>Ngày trả</th>
+                                    <th>Người xử lý</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="borrow, i : ${borrows}">
+                                    <td th:text="${pagination.page.pageable.offset + i.count}"></td>
+                                    <td>
+                                        <span th:text="${borrow.receiptCode != null ? borrow.receiptCode : '—'}"
+                                              class="font-mono small" style="color:var(--color-text-muted)"></span>
+                                    </td>
+                                    <td>
+                                        <strong th:text="${borrow.reader.user.fullName}"></strong>
+                                        <small class="d-block font-mono" style="color:var(--color-text-muted)"
+                                               th:text="${borrow.reader.readerCode}"></small>
+                                    </td>
+                                    <td>
+                                        <a th:href="@{/books/detail/{id}(id=${borrow.book.id})}"
+                                           class="text-decoration-none fw-semibold" style="color:var(--color-text)"
+                                           th:text="${borrow.book.title}"></a>
+                                        <small th:if="${borrow.book.author != null and !#strings.isEmpty(borrow.book.author)}"
+                                               class="d-block" style="color:var(--color-text-muted)"
+                                               th:text="${borrow.book.author}"></small>
+                                        <small th:if="${borrow.rejectionReason != null}" class="d-block mt-1"
+                                               style="color:var(--color-danger-text)"
+                                               th:text="'Lý do: ' + ${borrow.rejectionReason}"></small>
+                                        <div th:if="${borrow.renewCount > 0}" class="mt-1">
+                                            <span class="status-badge status-badge-neutral tabular-nums"
+                                                  th:text="'Gia hạn ' + ${borrow.renewCount} + '/1'"></span>
+                                        </div>
+                                    </td>
+                                    <td class="tabular-nums">
+                                        <span th:if="${borrow.borrowFee > 0}" class="fw-bold"
+                                              th:text="${#numbers.formatDecimal(borrow.borrowFee, 0, 'COMMA', 0, 'POINT') + 'đ'}"></span>
+                                        <span th:if="${borrow.borrowFee == 0}" style="color:var(--color-text-muted)">0đ</span>
+                                    </td>
+                                    <td class="tabular-nums"
+                                        th:style="${borrow.fineAmount > 0} ? 'color:var(--color-danger-text);font-weight:700' : ''"
+                                        th:text="${#numbers.formatDecimal(borrow.fineAmount,0,'COMMA',0,'POINT')} + 'đ'"></td>
+                                    <td class="tabular-nums" th:text="${borrow.borrowDate != null ? borrow.borrowDate : '—'}"></td>
+                                    <td class="tabular-nums">
+                                        <span th:style="${borrow.isOverdue(today)} ? 'color:var(--color-danger-text);font-weight:700' : ''"
+                                              th:text="${borrow.dueDate != null ? borrow.dueDate : '—'}"></span>
+                                        <small th:if="${borrow.isOverdue(today)}"
+                                               class="d-block fw-semibold" style="color:var(--color-danger-text)"
+                                               th:text="'Quá hạn ' + ${borrow.getOverdueDays(today)} + ' ngày'"></small>
+                                    </td>
+                                    <td class="tabular-nums">
+                                        <span th:if="${borrow.returnDate != null}" th:text="${borrow.returnDate}"></span>
+                                        <span th:if="${borrow.returnDate == null}" style="color:var(--color-text-muted)">—</span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${borrow.staff != null}"
+                                              th:text="${borrow.staff.fullName ?: borrow.staff.username}"
+                                              class="small"></span>
+                                        <span th:if="${borrow.staff == null}" style="color:var(--color-text-muted)">—</span>
+                                    </td>
+                                    <td>
+                                        <span th:switch="${borrow.status.name()}">
+                                            <span th:case="'PENDING'" class="status-badge status-badge-warning">
+                                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-clock"/></svg>
+                                                <span>Chờ duyệt</span>
+                                            </span>
+                                            <span th:case="'CONFIRMED'" class="status-badge status-badge-info">
+                                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-banknote"/></svg>
+                                                <span>Chờ giao sách</span>
+                                            </span>
+                                            <span th:case="'BORROWED'" class="status-badge status-badge-primary">
+                                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-book-open"/></svg>
+                                                <span>Đang mượn</span>
+                                            </span>
+                                            <span th:case="'RETURNED'" class="status-badge status-badge-success">
+                                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-check"/></svg>
+                                                <span>Đã trả</span>
+                                            </span>
+                                            <span th:case="'REJECTED'" class="status-badge status-badge-neutral">
+                                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-ban"/></svg>
+                                                <span>Từ chối</span>
+                                            </span>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <!-- PENDING ACTIONS (US-10) -->
+                                        <div th:if="${borrow.status.name() == 'PENDING'}" class="d-flex gap-2 align-items-start flex-wrap">
+                                            <form th:action="@{/admin/borrows/approve/{id}(id=${borrow.id})}" method="post" class="m-0">
+                                                <button type="submit" class="btn btn-sm btn-success"
+                                                        aria-label="Duyệt yêu cầu mượn sách" title="Duyệt yêu cầu">
+                                                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-check"/></svg>
+                                                    <span>Duyệt</span>
+                                                </button>
+                                            </form>
+                                            <details class="reject-disclosure">
+                                                <summary class="btn btn-sm btn-outline-danger">
+                                                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-x"/></svg>
+                                                    <span>Từ chối</span>
+                                                </summary>
+                                                <form th:action="@{/admin/borrows/reject/{id}(id=${borrow.id})}" method="post"
+                                                      class="reject-panel">
+                                                    <label class="form-label small mb-1" th:for="'rejectReason-' + ${borrow.id}">
+                                                        Lý do từ chối <span class="required-mark" aria-hidden="true">*</span>
+                                                    </label>
+                                                    <textarea name="reason" th:id="'rejectReason-' + ${borrow.id}"
+                                                              class="form-control form-control-sm"
+                                                              placeholder="Nhập lý do gửi tới độc giả..."
+                                                              required maxlength="255" rows="2"></textarea>
+                                                    <button class="btn btn-sm btn-danger w-100 mt-2" type="submit">
+                                                        Xác nhận từ chối
+                                                    </button>
+                                                </form>
+                                            </details>
+                                        </div>
+
+                                        <!-- CONFIRMED ACTIONS (US-11) -->
+                                        <div th:if="${borrow.status.name() == 'CONFIRMED'}" class="d-flex gap-2 flex-wrap">
+                                            <form th:action="@{/admin/borrows/confirm-payment/{id}(id=${borrow.id})}" method="post" class="m-0">
+                                                <button type="submit" class="btn btn-sm btn-success">
+                                                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-banknote"/></svg>
+                                                    <span>Thu phí &amp; Giao sách</span>
+                                                </button>
+                                            </form>
+                                        </div>
+
+                                        <!-- BORROWED ACTIONS (US-12) -->
+                                        <div th:if="${borrow.status.name() == 'BORROWED'}"
+                                             class="d-flex gap-2 flex-wrap">
+                                            <form th:action="@{/admin/borrows/return/{id}(id=${borrow.id})}" method="post" class="m-0"
+                                                  onsubmit="return confirm('Xác nhận độc giả đã trả lại cuốn sách này?')">
+                                                <button type="submit" class="btn btn-sm btn-primary">
+                                                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-undo"/></svg>
+                                                    <span>Trả sách</span>
+                                                </button>
+                                            </form>
+                                        </div>
+
+                                        <span th:if="${borrow.status.name() == 'RETURNED' or borrow.status.name() == 'REJECTED'}"
+                                              class="small" style="color:var(--color-text-muted)">—</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(borrows)}">
+                                    <td colspan="12">
+                                        <div class="empty-state">
+                                            <div class="empty-state-icon" aria-hidden="true">
+                                                <svg class="ui-icon ui-icon-lg"><use href="#icon-inbox"/></svg>
+                                            </div>
+                                            <p class="fw-semibold mb-0 mx-auto">Không có phiếu mượn nào khớp điều kiện lọc</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{fragments/pagination :: controls}"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

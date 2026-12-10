@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="alerts" th:if="${dueAlerts != null and !#lists.isEmpty(dueAlerts)}"
+     id="loanDueAlerts" class="alert alert-warning mb-4" role="status">
+    <svg class="ui-icon mt-1" aria-hidden="true"><use href="#icon-bell"/></svg>
+    <div class="alert-content">
+        <h2 class="h6 fw-bold mb-2" style="color:inherit">Cảnh báo hạn trả sách</h2>
+        <ul class="mb-0 ps-3">
+            <li th:each="loan : ${dueAlerts}" class="mb-1"
+                th:with="days=${T(java.time.temporal.ChronoUnit).DAYS.between(today,loan.dueDate)}">
+                <span class="font-mono fw-bold" th:text="${loan.receiptCode ?: ('#' + loan.id)}"></span>
+                (<strong th:text="${loan.book.title}"></strong>)
+                — hạn trả <span class="tabular-nums" th:text="${#temporals.format(loan.dueDate,'dd/MM/yyyy')}"></span>:
+                <span th:if="${days < 0}" class="status-badge status-badge-danger ms-1">
+                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-alert-triangle"/></svg>
+                    <span th:text="'Quá hạn ' + ${-days} + ' ngày'"></span>
+                </span>
+                <span th:if="${days == 0}" class="status-badge status-badge-danger ms-1">
+                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-clock"/></svg>
+                    <span>Đến hạn hôm nay</span>
+                </span>
+                <span th:if="${days > 0}" class="status-badge status-badge-warning ms-1">
+                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-clock"/></svg>
+                    <span th:text="'Còn ' + ${days} + ' ngày'"></span>
+                </span>
+            </li>
+        </ul>
+    </div>
+</div>
+</body>
+</html>

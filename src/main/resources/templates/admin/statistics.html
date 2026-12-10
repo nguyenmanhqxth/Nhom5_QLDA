@@ -1,7 +1,482 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Thống kê thư viện')}"></head>
-<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4"><h1 class="h3 mb-4">Thống kê thư viện</h1><div th:replace="~{fragments/layout :: messages}"></div><form method="get" class="card p-3 mb-4"><p class="text-muted">Lọc hoạt động theo ngày tạo phiếu, gồm cả ngày bắt đầu và kết thúc. Kho sách luôn phản ánh hiện tại.</p><div class="row g-2"><label class="col-md-5">Từ ngày<input class="form-control" type="date" name="from" th:value="${from}"></label><label class="col-md-5">Đến ngày<input class="form-control" type="date" name="to" th:value="${to}"></label><div class="col-md-2 align-self-end"><button class="btn btn-primary w-100">Áp dụng</button></div></div></form>
-<p>Tổng đầu sách: <strong th:text="${totalBooks}"></strong> · Số phiếu trong khoảng: <strong th:text="${totalBorrows}"></strong> · Phí mượn đã xác nhận: <strong th:text="${fees}"></strong> đ · Phạt đã ghi nhận: <strong th:text="${fines}"></strong> đ</p><div class="row g-3"><section class="col-lg-6"><div class="card p-3"><h2 class="h5">Sách theo thể loại</h2><canvas id="chart-byCategory" aria-label="Sách theo thể loại" role="img"></canvas><table class="table table-sm" style="min-width:0" id="data-byCategory"><thead><tr><th>Nhóm</th><th>Số lượng</th></tr></thead><tbody><tr th:each="e : ${byCategory}"><td th:text="${e.key}"></td><td th:text="${e.value}"></td></tr></tbody></table><p th:if="${#maps.isEmpty(byCategory)}">Chưa có dữ liệu.</p></div></section><section class="col-lg-6"><div class="card p-3"><h2 class="h5">Sách theo tình trạng</h2><canvas id="chart-byStockStatus" aria-label="Sách theo tình trạng" role="img"></canvas><table class="table table-sm" style="min-width:0" id="data-byStockStatus"><thead><tr><th>Nhóm</th><th>Số lượng</th></tr></thead><tbody><tr th:each="e : ${byStockStatus}"><td th:text="${e.key}"></td><td th:text="${e.value}"></td></tr></tbody></table><p th:if="${#maps.isEmpty(byStockStatus)}">Chưa có dữ liệu.</p></div></section><section class="col-lg-6"><div class="card p-3"><h2 class="h5">Phiếu theo trạng thái</h2><canvas id="chart-byBorrowStatus" aria-label="Phiếu theo trạng thái" role="img"></canvas><table class="table table-sm" style="min-width:0" id="data-byBorrowStatus"><thead><tr><th>Nhóm</th><th>Số lượng</th></tr></thead><tbody><tr th:each="e : ${byBorrowStatus}"><td th:text="${e.key}"></td><td th:text="${e.value}"></td></tr></tbody></table><p th:if="${#maps.isEmpty(byBorrowStatus)}">Chưa có dữ liệu.</p></div></section><section class="col-lg-6"><div class="card p-3"><h2 class="h5">Phiếu theo tháng tạo</h2><canvas id="chart-byMonth" aria-label="Phiếu theo tháng tạo" role="img"></canvas><table class="table table-sm" style="min-width:0" id="data-byMonth"><thead><tr><th>Nhóm</th><th>Số lượng</th></tr></thead><tbody><tr th:each="e : ${byMonth}"><td th:text="${e.key}"></td><td th:text="${e.value}"></td></tr></tbody></table><p th:if="${#maps.isEmpty(byMonth)}">Chưa có dữ liệu.</p></div></section></div><div class="card p-3 mt-4"><h2 class="h5">5 sách được mượn nhiều nhất</h2><p>Đếm tổng số cuốn đã giao, gồm phiếu đang mượn và đã trả trong khoảng ngày tạo phiếu được chọn.</p><table class="table" style="min-width:0"><thead><tr><th>Sách</th><th>Số cuốn</th></tr></thead><tbody><tr th:each="b : ${topBooks}"><td th:text="${b.title}"></td><td th:text="${b.quantity}"></td></tr></tbody></table></div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script><script th:inline="none">
-if(window.Chart){for(const [key,type] of [['byCategory','doughnut'],['byStockStatus','bar'],['byBorrowStatus','doughnut'],['byMonth','bar']]){const rows=[...document.querySelectorAll('#data-'+key+' tbody tr')]; if(rows.length){new Chart(document.getElementById('chart-'+key),{type,data:{labels:rows.map(r=>r.cells[0].textContent),datasets:[{label:'Số lượng',data:rows.map(r=>Number(r.cells[1].textContent)),backgroundColor:['#244a77','#5486b5','#7cba9c','#f0b35a','#cc6b66','#977cbe']}]},options:{responsive:true,plugins:{legend:{display:type==='doughnut'}}}});}}}
-</script></main></body></html>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thống kê &amp; Báo cáo - Thư Viện Tri Thức Việt</title>
+    <th:block th:replace="~{fragments/head :: commonAssets}"></th:block>
+    <link th:href="@{/css/admin.css}" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="wrapper">
+    <th:block th:replace="~{fragments/admin-layout :: sidebar('statistics')}"></th:block>
+
+    <div id="content">
+        <header th:replace="~{fragments/admin-layout :: topbar('Thống kê & Báo cáo', null)}"></header>
+
+        <main id="main-content" class="admin-main" tabindex="-1">
+            <!-- DATE RANGE FILTER -->
+            <section class="toolbar-card" aria-label="Bộ lọc thời gian thống kê">
+                <form th:action="@{/admin/statistics}" method="get">
+                    <div class="d-flex gap-3 align-items-end flex-wrap">
+                        <div>
+                            <label class="form-label" for="from">Từ ngày</label>
+                            <input id="from" name="from" type="date" th:value="${from}" class="form-control">
+                        </div>
+                        <div>
+                            <label class="form-label" for="to">Đến ngày</label>
+                            <input id="to" name="to" type="date" th:value="${to}" class="form-control">
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-sliders"/></svg>
+                            <span>Áp dụng khoảng ngày</span>
+                        </button>
+                        <a th:href="@{/admin/statistics}" class="btn btn-outline-secondary">
+                            <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-refresh"/></svg>
+                            <span>Toàn bộ thời gian</span>
+                        </a>
+                    </div>
+                    <p class="form-text mb-0 mt-2">
+                        Kho sách phản ánh tồn kho hiện tại. Thống kê hoạt động mượn–trả lọc theo mốc thời gian thực tế: phiếu đăng ký theo ngày tạo, lượt giao &amp; phí mượn theo ngày giao sách, lượt trả &amp; tiền phạt theo ngày trả sách.
+                    </p>
+                </form>
+            </section>
+
+            <!-- SUMMARY KPIS -->
+            <section class="row g-3 g-xl-4 mb-4" aria-label="Tổng quan số liệu">
+                <div class="col-sm-6 col-xl-4 stagger-item">
+                    <div class="kpi-card kpi-card-blue">
+                        <div>
+                            <div class="kpi-label">Tổng đầu sách hiện có</div>
+                            <p class="kpi-value" th:text="${totalBooks}">0</p>
+                        </div>
+                        <div class="kpi-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-lg"><use href="#icon-book"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4 stagger-item">
+                    <div class="kpi-card kpi-card-emerald">
+                        <div>
+                            <div class="kpi-label">Độc giả thành viên</div>
+                            <p class="kpi-value" th:text="${totalReaders}">0</p>
+                        </div>
+                        <div class="kpi-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-lg"><use href="#icon-users"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4 stagger-item">
+                    <div class="kpi-card kpi-card-amber">
+                        <div>
+                            <div class="kpi-label">Phiếu đăng ký trong kỳ</div>
+                            <p class="kpi-value" th:text="${totalBorrows}">0</p>
+                        </div>
+                        <div class="kpi-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-lg"><use href="#icon-clipboard-list"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4 stagger-item">
+                    <div class="kpi-card kpi-card-blue">
+                        <div>
+                            <div class="kpi-label">Lượt giao / Lượt trả trong kỳ</div>
+                            <p class="kpi-value tabular-nums" style="font-size:var(--text-2xl)"
+                               th:text="${totalDeliveredBorrows} + ' / ' + ${totalReturnedBorrows}">0 / 0</p>
+                        </div>
+                        <div class="kpi-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-lg"><use href="#icon-layers"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4 stagger-item">
+                    <div class="kpi-card kpi-card-emerald">
+                        <div>
+                            <div class="kpi-label">Tổng phí mượn đã thu</div>
+                            <p class="kpi-value" style="font-size:var(--text-2xl)"
+                               th:text="${#numbers.formatDecimal(totalBorrowFeeRevenue != null ? totalBorrowFeeRevenue : 0, 0, 'COMMA', 0, 'POINT') + 'đ'}">0đ</p>
+                        </div>
+                        <div class="kpi-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-lg"><use href="#icon-banknote"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-4 stagger-item">
+                    <div class="kpi-card kpi-card-crimson">
+                        <div>
+                            <div class="kpi-label">Tổng tiền phạt trả trễ</div>
+                            <p class="kpi-value" style="font-size:var(--text-2xl)"
+                               th:text="${#numbers.formatDecimal(totalFineRevenue != null ? totalFineRevenue : 0, 0, 'COMMA', 0, 'POINT') + 'đ'}">0đ</p>
+                        </div>
+                        <div class="kpi-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-lg"><use href="#icon-alert-circle"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ANALYTICS CHARTS + ACCESSIBLE DATA TABLES -->
+            <div class="row g-4">
+                <!-- 1. Books by Category (US-13) -->
+                <div class="col-lg-6">
+                    <section class="card h-100" aria-labelledby="chartCatHeading">
+                        <div class="card-header">
+                            <h2 id="chartCatHeading" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                                <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-tags"/></svg>
+                                <span>Phân bổ sách theo thể loại</span>
+                            </h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-canvas-box" th:if="${!#maps.isEmpty(booksByCategory)}">
+                                <canvas id="categoryChart" style="max-height:260px" role="img"
+                                        aria-label="Biểu đồ tỷ lệ sách theo thể loại"></canvas>
+                            </div>
+                            <div id="categoryChartData" class="d-none">
+                                <span th:each="entry : ${booksByCategory}" th:data-label="${entry.key}" th:data-value="${entry.value}"></span>
+                            </div>
+                            <table class="table table-sm mt-3 mb-0" aria-label="Bảng dữ liệu sách theo thể loại">
+                                <thead>
+                                    <tr><th>Thể loại</th><th class="text-end">Số lượng</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="entry : ${booksByCategory}">
+                                        <td th:text="${labels[entry.key] != null ? labels[entry.key] : entry.key}"></td>
+                                        <td class="text-end tabular-nums fw-semibold" th:text="${entry.value}"></td>
+                                    </tr>
+                                    <tr th:if="${#maps.isEmpty(booksByCategory)}">
+                                        <td colspan="2" style="color:var(--color-text-muted)">Chưa có dữ liệu trong phạm vi đã chọn.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 2. Books by Status (US-13) -->
+                <div class="col-lg-6">
+                    <section class="card h-100" aria-labelledby="chartStockHeading">
+                        <div class="card-header">
+                            <h2 id="chartStockHeading" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                                <svg class="ui-icon ui-icon-sm" style="color:var(--color-success-text)" aria-hidden="true"><use href="#icon-book-open"/></svg>
+                                <span>Tình trạng phục vụ kho sách</span>
+                            </h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-canvas-box" th:if="${!#maps.isEmpty(booksByStatus)}">
+                                <canvas id="stockChart" style="max-height:260px" role="img"
+                                        aria-label="Biểu đồ sách theo tình trạng phục vụ"></canvas>
+                            </div>
+                            <div id="stockChartData" class="d-none">
+                                <span th:each="entry : ${booksByStatus}" th:data-label="${entry.key}" th:data-value="${entry.value}"></span>
+                            </div>
+                            <table class="table table-sm mt-3 mb-0" aria-label="Bảng dữ liệu sách theo tình trạng">
+                                <thead>
+                                    <tr><th>Tình trạng</th><th class="text-end">Số lượng</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="entry : ${booksByStatus}">
+                                        <td th:text="${labels[entry.key] != null ? labels[entry.key] : entry.key}"></td>
+                                        <td class="text-end tabular-nums fw-semibold" th:text="${entry.value}"></td>
+                                    </tr>
+                                    <tr th:if="${#maps.isEmpty(booksByStatus)}">
+                                        <td colspan="2" style="color:var(--color-text-muted)">Chưa có dữ liệu trong phạm vi đã chọn.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 3. Borrows by Status (US-14) -->
+                <div class="col-lg-6">
+                    <section class="card h-100" aria-labelledby="chartStatusHeading">
+                        <div class="card-header">
+                            <h2 id="chartStatusHeading" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                                <svg class="ui-icon ui-icon-sm" style="color:var(--color-accent)" aria-hidden="true"><use href="#icon-clipboard-check"/></svg>
+                                <span>Phiếu mượn theo trạng thái</span>
+                            </h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-canvas-box" th:if="${!#maps.isEmpty(borrowsByStatus)}">
+                                <canvas id="statusChart" style="max-height:260px" role="img"
+                                        aria-label="Biểu đồ phiếu mượn theo trạng thái"></canvas>
+                            </div>
+                            <div id="statusChartData" class="d-none">
+                                <span th:each="entry : ${borrowsByStatus}" th:data-label="${entry.key}" th:data-value="${entry.value}"></span>
+                            </div>
+                            <table class="table table-sm mt-3 mb-0" aria-label="Bảng dữ liệu phiếu mượn theo trạng thái">
+                                <thead>
+                                    <tr><th>Trạng thái</th><th class="text-end">Số lượng</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="entry : ${borrowsByStatus}">
+                                        <td th:text="${labels[entry.key] != null ? labels[entry.key] : entry.key}"></td>
+                                        <td class="text-end tabular-nums fw-semibold" th:text="${entry.value}"></td>
+                                    </tr>
+                                    <tr th:if="${#maps.isEmpty(borrowsByStatus)}">
+                                        <td colspan="2" style="color:var(--color-text-muted)">Chưa có dữ liệu trong phạm vi đã chọn.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 4. Borrow & Return Activity by Month (US-14) -->
+                <div class="col-lg-6">
+                    <section class="card h-100" aria-labelledby="chartMonthHeading">
+                        <div class="card-header">
+                            <h2 id="chartMonthHeading" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                                <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-calendar"/></svg>
+                                <span>Hoạt động giao mượn &amp; trả sách theo tháng</span>
+                            </h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-canvas-box" th:if="${!#maps.isEmpty(monthlyActivity)}">
+                                <canvas id="monthChart" style="max-height:260px" role="img"
+                                        aria-label="Biểu đồ lượt giao mượn và trả sách theo tháng"></canvas>
+                            </div>
+                            <div id="monthChartData" class="d-none">
+                                <span th:each="entry : ${monthlyActivity}"
+                                      th:data-label="${entry.key}"
+                                      th:data-delivered="${entry.value.deliveredCount}"
+                                      th:data-returned="${entry.value.returnedCount}"></span>
+                            </div>
+                            <table class="table table-sm mt-3 mb-0" aria-label="Bảng dữ liệu mượn trả theo tháng">
+                                <thead>
+                                    <tr>
+                                        <th>Tháng</th>
+                                        <th class="text-end">Lượt giao mượn</th>
+                                        <th class="text-end">Lượt trả sách</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="entry : ${monthlyActivity}">
+                                        <td class="tabular-nums" th:text="${entry.key}"></td>
+                                        <td class="text-end tabular-nums fw-semibold" th:text="${entry.value.deliveredCount}"></td>
+                                        <td class="text-end tabular-nums fw-semibold" th:text="${entry.value.returnedCount}"></td>
+                                    </tr>
+                                    <tr th:if="${#maps.isEmpty(monthlyActivity)}">
+                                        <td colspan="3" style="color:var(--color-text-muted)">Chưa có dữ liệu trong phạm vi đã chọn.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 5. Top 5 Borrowed Books (US-14) -->
+                <div class="col-12">
+                    <section class="card" aria-labelledby="chartTopBooksHeading">
+                        <div class="card-header">
+                            <h2 id="chartTopBooksHeading" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                                <svg class="ui-icon ui-icon-sm" style="color:var(--color-warning-text)" aria-hidden="true"><use href="#icon-chart-bar"/></svg>
+                                <span>Top 5 đầu sách có tần suất mượn cao nhất</span>
+                            </h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-4 align-items-center">
+                                <div class="col-lg-7" th:if="${!#maps.isEmpty(topBooks)}">
+                                    <div class="chart-canvas-box">
+                                        <canvas id="topBooksChart" style="max-height:260px" role="img"
+                                                aria-label="Biểu đồ xếp hạng 5 đầu sách được mượn nhiều nhất"></canvas>
+                                    </div>
+                                </div>
+                                <div th:class="${!#maps.isEmpty(topBooks)} ? 'col-lg-5' : 'col-12'">
+                                    <div id="topBooksChartData" class="d-none">
+                                        <span th:each="entry : ${topBooks}" th:data-label="${entry.key}" th:data-value="${entry.value}"></span>
+                                    </div>
+                                    <table class="table table-sm mb-0" aria-label="Bảng xếp hạng top 5 sách được mượn">
+                                        <thead>
+                                            <tr><th>Tên đầu sách</th><th class="text-end">Số lượt mượn</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="entry : ${topBooks}">
+                                                <td class="fw-semibold" th:text="${labels[entry.key] != null ? labels[entry.key] : entry.key}"></td>
+                                                <td class="text-end tabular-nums fw-bold" th:text="${entry.value}"></td>
+                                            </tr>
+                                            <tr th:if="${#maps.isEmpty(topBooks)}">
+                                                <td colspan="2" style="color:var(--color-text-muted)">Chưa có dữ liệu trong phạm vi đã chọn.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:inline="none">
+(function () {
+    const labelMap = {
+        PENDING: 'Chờ duyệt',
+        CONFIRMED: 'Chờ giao sách',
+        BORROWED: 'Đang mượn',
+        RETURNED: 'Đã trả',
+        REJECTED: 'Từ chối',
+        AVAILABLE: 'Có sẵn',
+        OUT_OF_STOCK: 'Hết sách',
+        DISCONTINUED: 'Ngừng phục vụ',
+        UNKNOWN: 'Chưa xác định'
+    };
+
+    const palette = ['#2563EB', '#059669', '#D97706', '#7C3AED', '#0284C7', '#DC2626'];
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chartInstances = [];
+
+    function getThemeColors() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        return {
+            text: isDark ? '#CBD5E1' : '#334155',
+            grid: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.22)',
+            border: isDark ? '#0F172A' : '#FFFFFF'
+        };
+    }
+
+    const specs = [
+        ['categoryChart', 'doughnut', false],
+        ['stockChart', 'doughnut', false],
+        ['statusChart', 'doughnut', false],
+        ['topBooksChart', 'bar', true]
+    ];
+
+    const themeColors = getThemeColors();
+
+    for (const [id, type, horizontal] of specs) {
+        const canvas = document.getElementById(id);
+        const nodes = [...document.querySelectorAll('#' + id + 'Data span')];
+        if (!canvas || !nodes.length || typeof Chart === 'undefined') continue;
+
+        const instance = new Chart(canvas, {
+            type: type,
+            data: {
+                labels: nodes.map(function (x) { return labelMap[x.dataset.label] || x.dataset.label; }),
+                datasets: [{
+                    label: 'Số lượng',
+                    data: nodes.map(function (x) { return Number(x.dataset.value); }),
+                    backgroundColor: type === 'bar' && !horizontal ? palette[0] : palette,
+                    borderColor: type === 'doughnut' ? themeColors.border : 'transparent',
+                    borderWidth: type === 'doughnut' ? 2 : 0,
+                    borderRadius: type === 'bar' ? 6 : 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: reducedMotion ? false : { duration: 320 },
+                indexAxis: horizontal ? 'y' : 'x',
+                plugins: {
+                    legend: {
+                        display: type === 'doughnut',
+                        position: 'bottom',
+                        labels: { color: themeColors.text, padding: 14, usePointStyle: true }
+                    }
+                },
+                ...(type === 'bar' ? {
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: { color: themeColors.text, precision: 0 },
+                            grid: { color: themeColors.grid }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: themeColors.text, precision: 0 },
+                            grid: { color: themeColors.grid }
+                        }
+                    }
+                } : {})
+            }
+        });
+        chartInstances.push(instance);
+    }
+
+    const monthCanvas = document.getElementById('monthChart');
+    const monthNodes = [...document.querySelectorAll('#monthChartData span')];
+    if (monthCanvas && monthNodes.length && typeof Chart !== 'undefined') {
+        const monthInstance = new Chart(monthCanvas, {
+            type: 'bar',
+            data: {
+                labels: monthNodes.map(function (x) { return x.dataset.label; }),
+                datasets: [
+                    {
+                        label: 'Lượt giao mượn',
+                        data: monthNodes.map(function (x) { return Number(x.dataset.delivered || 0); }),
+                        backgroundColor: palette[0],
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Lượt trả sách',
+                        data: monthNodes.map(function (x) { return Number(x.dataset.returned || 0); }),
+                        backgroundColor: palette[1],
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: reducedMotion ? false : { duration: 320 },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom',
+                        labels: { color: themeColors.text, padding: 14, usePointStyle: true }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: { color: themeColors.text, precision: 0 },
+                        grid: { color: themeColors.grid }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: themeColors.text, precision: 0 },
+                        grid: { color: themeColors.grid }
+                    }
+                }
+            }
+        });
+        chartInstances.push(monthInstance);
+    }
+
+    window.addEventListener('qltv:themechange', function () {
+        const next = getThemeColors();
+        chartInstances.forEach(function (chart) {
+            if (chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
+                chart.options.plugins.legend.labels.color = next.text;
+            }
+            if (chart.config.type === 'doughnut' && chart.data.datasets[0]) {
+                chart.data.datasets[0].borderColor = next.border;
+            }
+            if (chart.options.scales) {
+                ['x', 'y'].forEach(function (axis) {
+                    if (chart.options.scales[axis]) {
+                        chart.options.scales[axis].ticks.color = next.text;
+                        chart.options.scales[axis].grid.color = next.grid;
+                    }
+                });
+            }
+            chart.update('none');
+        });
+    });
+
+    const fromInput = document.getElementById('from');
+    const toInput = document.getElementById('to');
+    if (fromInput && toInput) {
+        fromInput.addEventListener('change', function () { toInput.min = this.value; });
+        toInput.addEventListener('change', function () { fromInput.max = this.value; });
+    }
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

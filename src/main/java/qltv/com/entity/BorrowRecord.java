@@ -1,82 +1,148 @@
 package qltv.com.entity;
+
 import jakarta.persistence.*;
-import java.time.*;
+
 import java.math.BigDecimal;
-import java.util.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+
 @Entity
-@Table(name="borrow_records")
+@Table(name = "borrow_records")
 public class BorrowRecord {
-    @Id @GeneratedValue(strategy=GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(unique=true, nullable=false)
-    private String receiptCode;
-    @Column(nullable=false, updatable=false)
-    private LocalDateTime createdAt;
-    @Enumerated(EnumType.STRING) @Column(nullable=false)
-    private BorrowStatus status;
-    private String rejectionReason;
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "book_id", nullable = false)
+    private Book book;
+
+    @ManyToOne
+    @JoinColumn(name = "reader_id", nullable = false)
+    private Reader reader;
+
+    @ManyToOne
+    @JoinColumn(name = "staff_id")
+    private User staff;
+
     private LocalDate borrowDate;
     private LocalDate dueDate;
     private LocalDate returnDate;
-    @Column(nullable=false)
-    private int renewCount = 0;
-    private LocalDate lastRenewDate;
-    private String notes;
-    @ManyToOne(fetch=FetchType.EAGER) @JoinColumn(name="reader_id",nullable=false)
-    private Reader reader;
-    @ManyToOne(fetch=FetchType.EAGER) @JoinColumn(name="confirmed_by")
-    private User confirmedBy;
-    private LocalDateTime confirmedAt;
-    @Column(nullable=false,precision=12,scale=2)
-    private BigDecimal fineAmount = BigDecimal.ZERO;
-    @OneToMany(mappedBy="borrowRecord",cascade=CascadeType.ALL,orphanRemoval=true) @OrderBy("id asc")
-    private List<BorrowDetail> details = new ArrayList<>();
 
-    public enum BorrowStatus { PENDING, CONFIRMED, BORROWED, RETURNED, OVERDUE, REJECTED }
-    @PrePersist void initialize() {
-        if (createdAt==null) createdAt=LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-        if (receiptCode==null) receiptCode="PM-"+UUID.randomUUID().toString().replace("-","");
+    @Enumerated(EnumType.STRING)
+    private BorrowStatus status;
+
+    private String notes;
+
+    @Column(name = "borrow_fee", nullable = false, precision = 12, scale = 2,
+            columnDefinition = "decimal(12,2) default 0")
+    private BigDecimal borrowFee = BigDecimal.ZERO;
+
+    private String receiptCode;
+
+    @Column(length = 255)
+    private String rejectionReason;
+
+    private LocalDateTime confirmedAt;
+
+    @Column(nullable = false, precision = 12, scale = 2, columnDefinition = "decimal(12,2) default 0")
+    private BigDecimal fineAmount = BigDecimal.ZERO;
+
+    private int renewCount = 0;
+
+    @Column(updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
     }
-    public BigDecimal getTotalFee() {
-        return details.stream().map(BorrowDetail::getLineTotal).reduce(BigDecimal.ZERO,BigDecimal::add);
+
+    public enum BorrowStatus { PENDING, CONFIRMED, BORROWED, RETURNED, REJECTED }
+
+    public BorrowRecord() {}
+
+    public BorrowRecord(Book book, Reader reader, LocalDate borrowDate, LocalDate dueDate, BorrowStatus status) {
+        this.book = book;
+        this.reader = reader;
+        this.borrowDate = borrowDate;
+        this.dueDate = dueDate;
+        this.status = status;
+        this.borrowFee = book != null ? book.getBorrowFee() : BigDecimal.ZERO;
     }
-    public int getTotalQuantity() { return details.stream().mapToInt(BorrowDetail::getQuantity).sum(); }
-    public long getDaysToDue() { return dueDate==null ? 0 : java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")),dueDate); }
-    public boolean isOverdue() { return (status==BorrowStatus.BORROWED || status==BorrowStatus.OVERDUE) && dueDate!=null && dueDate.isBefore(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))); }
-    public boolean isDueSoon() { return status==BorrowStatus.BORROWED && dueDate!=null && getDaysToDue()>=0 && getDaysToDue()<=3; }
-    public String getDisplayStatus() { return isOverdue() ? "OVERDUE" : status.name(); }
-    public boolean isRenewable() { return status==BorrowStatus.BORROWED && !isOverdue() && renewCount==0; }
+
+    public boolean isOverdue(LocalDate today) {
+        return status == BorrowStatus.BORROWED
+            && dueDate != null
+            && today != null
+            && dueDate.isBefore(today);
+    }
+
+    public long getOverdueDays(LocalDate today) {
+        if (!isOverdue(today)) {
+            return 0;
+        }
+        return ChronoUnit.DAYS.between(dueDate, today);
+    }
 
     public Long getId() { return id; }
-    public void setId(Long value) { id=value; }
-    public String getReceiptCode() { return receiptCode; }
-    public void setReceiptCode(String value) { receiptCode=value; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime value) { createdAt=value; }
-    public BorrowStatus getStatus() { return status; }
-    public void setStatus(BorrowStatus value) { status=value; }
-    public String getRejectionReason() { return rejectionReason; }
-    public void setRejectionReason(String value) { rejectionReason=value; }
-    public LocalDate getBorrowDate() { return borrowDate; }
-    public void setBorrowDate(LocalDate value) { borrowDate=value; }
-    public LocalDate getDueDate() { return dueDate; }
-    public void setDueDate(LocalDate value) { dueDate=value; }
-    public LocalDate getReturnDate() { return returnDate; }
-    public void setReturnDate(LocalDate value) { returnDate=value; }
-    public int getRenewCount() { return renewCount; }
-    public void setRenewCount(int value) { renewCount=value; }
-    public LocalDate getLastRenewDate() { return lastRenewDate; }
-    public void setLastRenewDate(LocalDate value) { lastRenewDate=value; }
-    public String getNotes() { return notes; }
-    public void setNotes(String value) { notes=value; }
+    public void setId(Long id) { this.id = id; }
+
+    public Book getBook() { return book; }
+    public void setBook(Book book) { this.book = book; }
+
     public Reader getReader() { return reader; }
-    public void setReader(Reader value) { reader=value; }
-    public User getConfirmedBy() { return confirmedBy; }
-    public void setConfirmedBy(User value) { confirmedBy=value; }
+    public void setReader(Reader reader) { this.reader = reader; }
+
+    public User getStaff() { return staff; }
+    public void setStaff(User staff) { this.staff = staff; }
+
+    public LocalDate getBorrowDate() { return borrowDate; }
+    public void setBorrowDate(LocalDate borrowDate) { this.borrowDate = borrowDate; }
+
+    public LocalDate getDueDate() { return dueDate; }
+    public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
+
+    public LocalDate getReturnDate() { return returnDate; }
+    public void setReturnDate(LocalDate returnDate) { this.returnDate = returnDate; }
+
+    public BorrowStatus getStatus() { return status; }
+    public void setStatus(BorrowStatus status) { this.status = status; }
+
+    public String getNotes() { return notes; }
+    public void setNotes(String notes) { this.notes = notes; }
+
+    public BigDecimal getBorrowFee() {
+        return borrowFee == null ? BigDecimal.ZERO : borrowFee;
+    }
+
+    public void setBorrowFee(BigDecimal borrowFee) {
+        this.borrowFee = borrowFee == null ? BigDecimal.ZERO : borrowFee;
+    }
+
+    public String getReceiptCode() { return receiptCode; }
+    public void setReceiptCode(String receiptCode) { this.receiptCode = receiptCode; }
+
+    public int getRenewCount() { return renewCount; }
+    public void setRenewCount(int renewCount) { this.renewCount = renewCount; }
+
+    public String getRejectionReason() { return rejectionReason; }
+    public void setRejectionReason(String value) { rejectionReason = value; }
+
     public LocalDateTime getConfirmedAt() { return confirmedAt; }
-    public void setConfirmedAt(LocalDateTime value) { confirmedAt=value; }
-    public BigDecimal getFineAmount() { return fineAmount; }
-    public void setFineAmount(BigDecimal value) { fineAmount=value; }
-    public List<BorrowDetail> getDetails() { return details; }
-    public void setDetails(List<BorrowDetail> value) { details=value; }
+    public void setConfirmedAt(LocalDateTime value) { confirmedAt = value; }
+
+    public BigDecimal getFineAmount() {
+        return fineAmount == null ? BigDecimal.ZERO : fineAmount;
+    }
+
+    public void setFineAmount(BigDecimal value) {
+        fineAmount = value == null ? BigDecimal.ZERO : value;
+    }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

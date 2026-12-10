@@ -22,11 +22,15 @@ public class Book {
     private int totalCopies;
     private int availableCopies;
     private String description;
+
+    @Column(length = 500)
     private String coverImage;
-    @Column(nullable=false,precision=12,scale=2)
-    private BigDecimal price = BigDecimal.ZERO;
-    @Column(nullable=false,precision=12,scale=2)
-    private BigDecimal borrowFee = new BigDecimal("70000.00");
+
+    private double price;
+
+    @Column(name = "borrow_fee", nullable = false, precision = 12, scale = 2,
+            columnDefinition = "decimal(12,2) default 0")
+    private BigDecimal borrowFee = BigDecimal.ZERO;
 
     @ManyToOne
     @JoinColumn(name = "category_id")
@@ -37,7 +41,6 @@ public class Book {
 
     public enum BookStatus { AVAILABLE, OUT_OF_STOCK, DISCONTINUED }
 
-    // Getters & Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -68,11 +71,17 @@ public class Book {
     public String getCoverImage() { return coverImage; }
     public void setCoverImage(String coverImage) { this.coverImage = coverImage; }
 
-    public BigDecimal getPrice() { return price; }
-    public void setPrice(BigDecimal price) { this.price = price; }
+    public double getPrice() { return price; }
+    public void setPrice(double price) { this.price = price; }
 
-    public BigDecimal getBorrowFee() { return borrowFee; }
-    public void setBorrowFee(BigDecimal fee) { borrowFee=fee; }
+    public BigDecimal getBorrowFee() {
+        return borrowFee == null ? BigDecimal.ZERO : borrowFee;
+    }
+
+    public void setBorrowFee(BigDecimal borrowFee) {
+        this.borrowFee = borrowFee == null ? BigDecimal.ZERO : borrowFee;
+    }
+
     public Category getCategory() { return category; }
     public void setCategory(Category category) { this.category = category; }
 

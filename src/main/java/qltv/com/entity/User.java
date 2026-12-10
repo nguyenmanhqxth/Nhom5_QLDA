@@ -24,6 +24,9 @@ public class User {
     private String phone;
     private String address;
 
+    @Column(length = 500)
+    private String avatar;
+
     @Enumerated(EnumType.STRING)
     private Role role;
 
@@ -37,7 +40,6 @@ public class User {
 
     public enum Role { ADMIN, USER }
 
-    // Getters & Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -58,6 +60,9 @@ public class User {
 
     public String getAddress() { return address; }
     public void setAddress(String address) { this.address = address; }
+
+    public String getAvatar() { return avatar; }
+    public void setAvatar(String avatar) { this.avatar = avatar; }
 
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }

@@ -21,6 +21,9 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findByUsername(username)
             .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy người dùng: " + username));
 
+        if (user.getRole()!=User.Role.ADMIN && user.getRole()!=User.Role.USER) {
+            throw new UsernameNotFoundException("Tài khoản không còn được hỗ trợ.");
+        }
         return new org.springframework.security.core.userdetails.User(
             user.getUsername(),
             user.getPassword(),

@@ -1,37 +1,88 @@
 package qltv.com.service;
-import qltv.com.entity.*;
-import qltv.com.repository.*;
+
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import qltv.com.entity.Reader;
+import qltv.com.entity.User;
+import qltv.com.repository.ReaderRepository;
+import qltv.com.repository.UserRepository;
+import qltv.com.support.Pagination;
+
 import java.time.LocalDate;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ReaderService {
-    private final ReaderRepository readers; private final UserRepository users;
-    public ReaderService(ReaderRepository readers,UserRepository users) { this.readers=readers; this.users=users; }
-    public List<Reader> findAll() { return readers.findAll(); }
-    public Optional<Reader> findById(Long id) { return readers.findById(id); }
-    public Optional<Reader> findByUserId(Long id) { return readers.findByUserId(id); }
-    @Transactional
-    public void update(Long id,String fullName,String email,String phone,String address,String code,LocalDate expiry,int limit) {
-        Reader found=readers.findById(id).orElseThrow();
-        Reader r=readers.lockByUserId(found.getUser().getId()).orElseThrow();
-        if (fullName.isBlank() || email.isBlank() || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+") || phone.isBlank()
-            || code.isBlank() || expiry==null || limit<1 || limit>20 || fullName.length()>255 || code.length()>50 || email.length()>255 || phone.length()>30 || address.length()>255)
-            throw new IllegalArgumentException("Vui lòng nhập đúng hồ sơ, mã thẻ, hạn thẻ và giới hạn mượn (1–20).");
-        if (readers.existsByReaderCodeAndIdNot(code,id)) throw new IllegalArgumentException("Mã thẻ đã tồn tại.");
-        if (users.findByEmail(email).filter(u -> !u.getId().equals(r.getUser().getId())).isPresent())
-            throw new IllegalArgumentException("Email đã được sử dụng.");
-        if (expiry.isBefore(r.getMemberSince()) || limit<r.getCurrentBorrowed()) throw new IllegalArgumentException("Hạn thẻ hoặc giới hạn mượn không hợp lệ.");
-        User u=r.getUser(); u.setFullName(fullName); u.setEmail(email); u.setPhone(phone); u.setAddress(address);
-        r.setReaderCode(code); r.setMemberExpiry(expiry); r.setMaxBorrowAllowed(limit);
-        users.save(u); readers.save(r);
+    private final ReaderRepository readerRepository;
+    private final UserRepository userRepository;
+    private final UserService userService;
+
+    public ReaderService(ReaderRepository readerRepository,
+                         UserRepository userRepository,
+                         UserService userService) {
+        this.readerRepository = readerRepository;
+        this.userRepository = userRepository;
+        this.userService = userService;
     }
-    @Transactional
-    public void setEnabled(Long id,boolean enabled) {
-        Reader found=readers.findById(id).orElseThrow();
-        Reader r=readers.lockByUserId(found.getUser().getId()).orElseThrow();
-        r.getUser().setEnabled(enabled); users.save(r.getUser());
+
+    public List<Reader> findAll() { return readerRepository.findAll(); }
+
+    public Page<Reader> findPage(int page) {
+        return findPage(null, page);
     }
+
+    public Page<Reader> findPage(String search, int page) {
+        if (search == null || search.isBlank()) {
+            return Pagination.load(page, Pagination.NEWEST_FIRST, readerRepository::findAll);
+        }
+        String keyword = search.trim();
+        return Pagination.load(page, Pagination.NEWEST_FIRST,
+            pageable -> readerRepository.searchReaders(keyword, pageable));
+    }
+
+    public Optional<Reader> findById(Long id) { return readerRepository.findById(id); }
+
+    public Optional<Reader> findByUserId(Long userId) {
+        return readerRepository.findByUserId(userId);
+    }
+
+    public Reader save(Reader reader) { return readerRepository.save(reader); }
+
+    @Transactional
+    public boolean toggleAccountStatus(Long id) {
+        Reader reader = readerRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy độc giả!"));
+        User user = reader.getUser();
+        user.setEnabled(!user.isEnabled());
+        userRepository.save(user);
+        return user.isEnabled();
+    }
+
+    @Transactional
+    public Reader update(Long id, String fullName, String email, String phone, String address,
+                         String readerCode, LocalDate memberSince, int maxBorrowAllowed) {
+        Reader r = readerRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy độc giả."));
+        if (r.getUser().getRole() != User.Role.USER) {
+            throw new IllegalArgumentException("Tài khoản không phải độc giả.");
+        }
+        if (readerCode == null || readerCode.isBlank() || readerCode.trim().length() > 50) {
+            throw new IllegalArgumentException("Mã thẻ phải có 1–50 ký tự.");
+        }
+        if (memberSince == null || maxBorrowAllowed < 1) {
+            throw new IllegalArgumentException("Ngày cấp thẻ hoặc giới hạn mượn không hợp lệ.");
+        }
+        readerRepository.findByReaderCodeIgnoreCase(readerCode.trim())
+            .filter(other -> !other.getId().equals(id))
+            .ifPresent(other -> { throw new IllegalArgumentException("Mã thẻ đã được sử dụng."); });
+        userService.updateProfile(r.getUser(), fullName, email, phone, address);
+        r.setReaderCode(readerCode.trim());
+        r.setMemberSince(memberSince);
+        r.setMaxBorrowAllowed(maxBorrowAllowed);
+        return r;
+    }
+
+    public long count() { return readerRepository.count(); }
 }

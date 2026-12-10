@@ -1,42 +1,65 @@
 package qltv.com.service;
-import qltv.com.entity.*;
-import qltv.com.repository.*;
+import java.time.*;
+import java.util.*;
+import jakarta.validation.Validator;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import java.time.LocalDate;
-import java.util.Optional;
-
+import org.springframework.web.multipart.MultipartFile;
+import qltv.com.entity.*;
+import qltv.com.form.RegistrationForm;
+import qltv.com.repository.*;
 @Service
 public class UserService {
-    private final UserRepository users;
-    private final ReaderRepository readers;
-    private final PasswordEncoder encoder;
-    public UserService(UserRepository users, ReaderRepository readers, PasswordEncoder encoder) {
-        this.users=users; this.readers=readers; this.encoder=encoder;
+    private final UserRepository users; private final ReaderRepository readers;
+    private final PasswordEncoder encoder; private final R2StorageService storage;
+    private final Validator validator; private final Clock clock;
+    public UserService(UserRepository users,ReaderRepository readers,PasswordEncoder encoder,R2StorageService storage,Validator validator,Clock clock){
+        this.users=users;this.readers=readers;this.encoder=encoder;this.storage=storage;this.validator=validator;this.clock=clock;
     }
-    public Optional<User> findByUsername(String username) { return users.findByUsername(username); }
-    public boolean existsByUsername(String value) { return users.existsByUsername(value); }
-    public boolean existsByEmail(String value) { return users.existsByEmail(value); }
-    @Transactional
-    public User registerUser(User input) {
-        if (input.getUsername()==null || !input.getUsername().matches("[A-Za-z0-9_]{3,50}"))
-            throw new IllegalArgumentException("Tên đăng nhập cần 3–50 chữ, số hoặc dấu gạch dưới.");
-        if (input.getFullName()==null || input.getFullName().isBlank() || input.getFullName().length()>255 || input.getPhone()==null || input.getPhone().isBlank() || input.getPhone().length()>30)
-            throw new IllegalArgumentException("Vui lòng nhập họ tên và số điện thoại.");
-        if (input.getEmail()==null || input.getEmail().length()>255 || !input.getEmail().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
-            throw new IllegalArgumentException("Email không hợp lệ.");
-        if (input.getPassword()==null || input.getPassword().length()<6 || input.getPassword().length()>72)
-            throw new IllegalArgumentException("Mật khẩu cần từ 6 đến 72 ký tự.");
-        if (users.existsByUsername(input.getUsername()) || users.existsByEmail(input.getEmail()))
-            throw new IllegalArgumentException("Tên đăng nhập hoặc email đã tồn tại.");
-        if (input.getAddress()!=null && input.getAddress().length()>255) throw new IllegalArgumentException("Địa chỉ tối đa 255 ký tự.");
-        User user = new User();
-        user.setUsername(input.getUsername()); user.setFullName(input.getFullName());
-        user.setEmail(input.getEmail()); user.setPhone(input.getPhone()); user.setAddress(input.getAddress());
-        user.setPassword(encoder.encode(input.getPassword())); user.setRole(User.Role.USER); user.setEnabled(true);
-        users.save(user);
-        readers.save(new Reader(user, "DG"+String.format("%05d",user.getId()),LocalDate.now(),LocalDate.now().plusYears(1)));
-        return user;
+    public Optional<User> findById(Long id){return users.findById(id);}
+    public Optional<User> findByUsername(String name){return users.findByUsername(name);}
+    public boolean existsByUsername(String name){return users.existsByUsernameIgnoreCase(name);}
+    public boolean existsByEmail(String email){return users.existsByEmailIgnoreCase(email);}
+    @Transactional public User registerUser(RegistrationForm form){
+        var errors=validator.validate(form);
+        if(!errors.isEmpty())throw new IllegalArgumentException(errors.iterator().next().getMessage());
+        String name=form.getUsername().trim(),email=form.getEmail().trim();
+        if(users.existsByUsernameIgnoreCase(name))throw new IllegalArgumentException("Tên đăng nhập đã tồn tại.");
+        if(users.existsByEmailIgnoreCase(email))throw new IllegalArgumentException("Email đã được sử dụng.");
+        User u=new User();u.setUsername(name);u.setFullName(form.getFullName().trim());u.setEmail(email);
+        u.setPhone(form.getPhone().trim());u.setAddress(trim(form.getAddress()));u.setPassword(encoder.encode(form.getPassword()));
+        u.setRole(User.Role.USER);u.setEnabled(true);users.saveAndFlush(u);
+        readers.save(new Reader(u,"DG"+String.format("%05d",u.getId()),LocalDate.now(clock)));return u;
     }
+    public User saveUser(User u){
+        if(u.getPassword()!=null && !u.getPassword().matches("^\\$2[aby]\\$.*"))u.setPassword(encoder.encode(u.getPassword()));
+        return users.save(u);
+    }
+    @Transactional public User updateProfile(User u,String name,String email,String phone,String address){return updateProfile(u,name,email,phone,address,null,false);}
+    @Transactional public User updateProfile(User u,String name,String email,String phone,String address,MultipartFile avatar,boolean remove){
+        if(name==null || name.isBlank() || name.length()>255)throw new IllegalArgumentException("Họ và tên không hợp lệ.");
+        String normalized=trim(email);
+        if(!validator.validateValue(RegistrationForm.class,"email",normalized).isEmpty())throw new IllegalArgumentException("Email không hợp lệ.");
+        if((phone!=null && phone.length()>20)||(address!=null && address.length()>255))throw new IllegalArgumentException("Số điện thoại hoặc địa chỉ quá dài.");
+        users.findByEmailIgnoreCase(normalized).filter(other -> !other.getId().equals(u.getId())).ifPresent(other -> {throw new IllegalArgumentException("Email đã được sử dụng.");});
+        String old=u.getAvatar();
+        if(avatar!=null && !avatar.isEmpty())u.setAvatar(storage.uploadAvatar(avatar));else if(remove)u.setAvatar(null);
+        u.setFullName(name.trim());u.setEmail(normalized);u.setPhone(trim(phone));u.setAddress(trim(address));User saved=users.save(u);
+        if(old!=null && !old.equals(saved.getAvatar()))storage.deleteIfManaged(old);return saved;
+    }
+    @Transactional public User updateAvatar(User u,MultipartFile file){
+        String old=u.getAvatar();u.setAvatar(storage.uploadAvatar(file));User saved=users.save(u);
+        if(old!=null && !old.equals(saved.getAvatar()))storage.deleteIfManaged(old);return saved;
+    }
+    @Transactional public User removeAvatar(User u){
+        String old=u.getAvatar();u.setAvatar(null);User saved=users.save(u);if(old!=null)storage.deleteIfManaged(old);return saved;
+    }
+    @Transactional public void changePassword(User u,String current,String next,String confirmation){
+        if(current==null || !encoder.matches(current,u.getPassword()))throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác.");
+        if(next==null || next.length()<6 || next.length()>72)throw new IllegalArgumentException("Mật khẩu phải có 6–72 ký tự.");
+        if(!next.equals(confirmation))throw new IllegalArgumentException("Xác nhận mật khẩu không khớp.");
+        u.setPassword(encoder.encode(next));users.save(u);
+    }
+    private String trim(String value){return value==null?null:value.trim();}
 }

@@ -1,3 +1,409 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Hồ sơ độc giả')}"></head>
-<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4"><h1 class="h3 mb-4">Hồ sơ độc giả</h1><div th:replace="~{fragments/layout :: messages}"></div><div class="card p-4"><h2 class="h5" th:text="${user.fullName}"></h2><p>Email: <span th:text="${user.email}"></span></p><p>Điện thoại: <span th:text="${user.phone}"></span></p><p>Địa chỉ: <span th:text="${user.address}"></span></p><p>Mã thẻ: <span th:text="${reader.readerCode}"></span> · Hạn thẻ: <span th:text="${reader.memberExpiry}"></span></p><p>Đang mượn: <strong th:text="${reader.currentBorrowed}"></strong> / <span th:text="${reader.maxBorrowAllowed}"></span> cuốn</p></div></main></body></html>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hồ sơ cá nhân - Thư Viện Tri Thức Việt</title>
+    <th:block th:replace="~{fragments/head :: commonAssets}"></th:block>
+    <link th:href="@{/css/user.css}" rel="stylesheet">
+</head>
+<body class="portal-body">
+
+<th:block th:replace="~{fragments/user-layout :: navbar('profile')}"></th:block>
+
+<main id="main-content" class="portal-main" tabindex="-1">
+    <section class="page-header-band">
+        <div class="container">
+            <h1 class="page-header-title">
+                <svg class="ui-icon ui-icon-lg" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-user"/></svg>
+                <span>Hồ sơ cá nhân &amp; Thẻ độc giả</span>
+            </h1>
+            <p class="page-header-subtitle">Quản lý thông tin liên hệ, ảnh đại diện Cloudflare R2 và bảo mật tài khoản</p>
+        </div>
+    </section>
+
+    <div class="container my-4">
+        <div th:replace="~{fragments/due-alerts :: alerts}"></div>
+
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-4" role="status">
+            <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+            <div class="alert-content" th:text="${success}"></div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+            <div class="alert-content" th:text="${error}"></div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+        </div>
+
+        <div class="row g-4">
+            <!-- LEFT COLUMN: AVATAR, READER CARD & STATS -->
+            <div class="col-lg-4">
+                <section class="surface-card text-center p-4" aria-label="Tóm tắt tài khoản">
+                    <div class="mb-3">
+                        <div class="position-relative d-inline-block">
+                            <div class="profile-avatar-frame">
+                                <img id="profileAvatarPreview"
+                                     th:src="${user.avatar != null and !#strings.isEmpty(user.avatar)} ? (${#strings.startsWith(user.avatar, '/images/')} ? @{${user.avatar}} : ${user.avatar}) : ''"
+                                     th:style="${user.avatar != null and !#strings.isEmpty(user.avatar)} ? 'width:100%;height:100%;object-fit:cover;' : 'width:100%;height:100%;object-fit:cover;display:none;'"
+                                     alt="Ảnh cá nhân">
+                                <span id="profileAvatarIcon"
+                                      th:style="${user.avatar != null and !#strings.isEmpty(user.avatar)} ? 'display:none;' : ''"
+                                      aria-hidden="true">
+                                    <svg class="ui-icon" style="width:3.5rem;height:3.5rem"><use href="#icon-user"/></svg>
+                                </span>
+                            </div>
+                            <label for="quickAvatarInput" class="profile-avatar-cam"
+                                   aria-label="Chọn ảnh cá nhân từ thiết bị" title="Tải ảnh cá nhân từ thiết bị">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-camera"/></svg>
+                            </label>
+                        </div>
+
+                        <form th:action="@{/user/profile/avatar}" method="post" enctype="multipart/form-data"
+                              id="quickAvatarForm" class="mt-2">
+                            <input type="file" name="avatarFile" id="quickAvatarInput" class="d-none"
+                                   accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml">
+                            <div id="quickAvatarActions" class="d-none justify-content-center gap-2 mt-2">
+                                <button type="submit" class="btn btn-sm btn-primary px-3">
+                                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-upload"/></svg>
+                                    <span>Lưu ảnh</span>
+                                </button>
+                                <button type="button" id="cancelQuickAvatarBtn" class="btn btn-sm btn-outline-secondary px-2">
+                                    Hủy
+                                </button>
+                            </div>
+                        </form>
+
+                        <div class="mt-3 d-flex justify-content-center gap-2 align-items-center flex-wrap" id="defaultAvatarToolbar">
+                            <label for="quickAvatarInput" class="btn btn-sm btn-outline-primary">
+                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-upload"/></svg>
+                                <span>Đổi ảnh cá nhân</span>
+                            </label>
+                            <form th:if="${user.avatar != null and !#strings.isEmpty(user.avatar)}"
+                                  th:action="@{/user/profile/avatar/delete}" method="post" class="m-0"
+                                  onsubmit="return confirm('Xóa ảnh đại diện hiện tại?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger btn-icon"
+                                        aria-label="Xóa ảnh đại diện" title="Xóa ảnh đại diện">
+                                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-trash"/></svg>
+                                </button>
+                            </form>
+                        </div>
+                        <small class="form-text d-block mt-2">
+                            JPG, PNG, WEBP, GIF, SVG (tối đa 10MB • lưu trên Cloudflare R2)
+                        </small>
+                    </div>
+
+                    <h2 class="h4 fw-bold mb-1" th:text="${user.fullName ?: user.username}"></h2>
+                    <p class="small mb-2 mx-auto" style="color:var(--color-text-muted)" th:text="${user.email}"></p>
+                    <span class="status-badge status-badge-primary">
+                        <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-shield"/></svg>
+                        <span th:text="${user.role.name()}"></span>
+                    </span>
+
+                    <div th:if="${reader != null}" class="mt-4 pt-3 border-top text-start">
+                        <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+                            <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-id-card"/></svg>
+                            <span>Thông tin thẻ độc giả</span>
+                        </h3>
+                        <div class="d-flex justify-content-between align-items-center mb-2 small">
+                            <span style="color:var(--color-text-muted)">Mã thẻ:</span>
+                            <span class="status-badge status-badge-primary font-mono" th:text="${reader.readerCode}"></span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small">
+                            <span style="color:var(--color-text-muted)">Ngày tham gia:</span>
+                            <span class="tabular-nums fw-semibold" th:text="${reader.memberSince}"></span>
+                        </div>
+                        <div class="d-flex justify-content-between small">
+                            <span style="color:var(--color-text-muted)">Giới hạn mượn:</span>
+                            <strong class="tabular-nums" th:text="${reader.maxBorrowAllowed} + ' quyển'"></strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- BORROWING STATS CARD -->
+                <section class="card mt-4" th:if="${reader != null}" aria-label="Thống kê mượn sách">
+                    <div class="card-header">
+                        <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                            <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-chart-bar"/></svg>
+                            <span>Thống kê mượn sách</span>
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="mini-stat-tile">
+                                    <svg class="ui-icon ui-icon-sm" style="color:var(--color-text-muted)" aria-hidden="true"><use href="#icon-clipboard-list"/></svg>
+                                    <div class="mini-stat-value" th:text="${tongMuon}">0</div>
+                                    <small style="color:var(--color-text-muted)">Tổng phiếu</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="mini-stat-tile">
+                                    <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-book-open"/></svg>
+                                    <div class="mini-stat-value" style="color:var(--color-primary)" th:text="${dangMuon}">0</div>
+                                    <small style="color:var(--color-text-muted)">Đang giữ sách</small>
+                                    <div th:if="${quaHanCount != null and quaHanCount > 0}" class="mt-1">
+                                        <span class="status-badge status-badge-danger" th:text="${quaHanCount} + ' quá hạn'"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="mini-stat-tile">
+                                    <svg class="ui-icon ui-icon-sm" style="color:var(--color-warning-text)" aria-hidden="true"><use href="#icon-banknote"/></svg>
+                                    <div class="mini-stat-value" style="color:var(--color-warning-text)" th:text="${choThanhToan}">0</div>
+                                    <small style="color:var(--color-text-muted)">Chờ thanh toán</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="mini-stat-tile">
+                                    <svg class="ui-icon ui-icon-sm" style="color:var(--color-success-text)" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+                                    <div class="mini-stat-value" style="color:var(--color-success-text)" th:text="${daTraCount}">0</div>
+                                    <small style="color:var(--color-text-muted)">Đã trả</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-grid mt-3" sec:authorize="hasRole('USER')">
+                            <a th:href="@{/user/my-borrows}" class="btn btn-outline-primary btn-sm">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-clipboard-list"/></svg>
+                                <span>Xem lịch sử mượn sách</span>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: UPDATE PROFILE & CHANGE PASSWORD -->
+            <div class="col-lg-8">
+                <section class="card">
+                    <div class="card-header">
+                        <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                            <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-edit"/></svg>
+                            <span>Cập nhật thông tin cá nhân</span>
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/user/profile/update}" method="post" enctype="multipart/form-data">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="profileFullName">
+                                        Họ và tên <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="text" id="profileFullName" name="fullName" class="form-control"
+                                           th:value="${user.fullName}" autocomplete="name" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="profileUsername">Tên đăng nhập</label>
+                                    <input type="text" id="profileUsername" class="form-control"
+                                           th:value="${user.username}" disabled>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="profileEmail">
+                                        Email <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="email" id="profileEmail" name="email" class="form-control"
+                                           th:value="${user.email}" autocomplete="email" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="profilePhone">Số điện thoại</label>
+                                    <input type="tel" id="profilePhone" name="phone" class="form-control"
+                                           th:value="${user.phone}" placeholder="VD: 0912345678" autocomplete="tel">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="profileAddress">Địa chỉ liên hệ</label>
+                                    <input type="text" id="profileAddress" name="address" class="form-control"
+                                           th:value="${user.address}" placeholder="Nhập địa chỉ liên hệ..."
+                                           autocomplete="street-address">
+                                </div>
+                                <div class="col-12">
+                                    <label for="formAvatarInput" class="form-label d-inline-flex align-items-center gap-1">
+                                        <svg class="ui-icon ui-icon-xs" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-camera"/></svg>
+                                        <span>Ảnh cá nhân (lưu trữ trên Cloudflare R2)</span>
+                                    </label>
+                                    <input type="file" name="avatarFile" id="formAvatarInput" class="form-control"
+                                           accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml">
+                                    <div class="form-text">
+                                        Chọn ảnh mới nếu muốn thay đổi ảnh đại diện khi lưu thông tin cá nhân (tối đa 10MB).
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <button type="submit" class="btn btn-primary">
+                                    <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-save"/></svg>
+                                    <span>Lưu thay đổi</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <section class="card mt-4">
+                    <div class="card-header">
+                        <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                            <svg class="ui-icon ui-icon-sm" style="color:var(--color-warning-text)" aria-hidden="true"><use href="#icon-key"/></svg>
+                            <span>Đổi mật khẩu bảo mật</span>
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/user/profile/change-password}" method="post">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="currentPassword">
+                                        Mật khẩu hiện tại <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <div class="input-icon-wrap">
+                                        <input type="password" id="currentPassword" name="currentPassword"
+                                               class="form-control has-trailing-btn"
+                                               autocomplete="current-password" required>
+                                        <button type="button" class="password-toggle-btn"
+                                                data-password-toggle="currentPassword"
+                                                aria-label="Hiện mật khẩu hiện tại" aria-pressed="false">
+                                            <svg class="ui-icon ui-icon-sm icon-eye-open" aria-hidden="true"><use href="#icon-eye"/></svg>
+                                            <svg class="ui-icon ui-icon-sm icon-eye-off d-none" aria-hidden="true"><use href="#icon-eye-off"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="newPassword">
+                                        Mật khẩu mới <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <div class="input-icon-wrap">
+                                        <input type="password" id="newPassword" name="newPassword"
+                                               class="form-control has-trailing-btn"
+                                               minlength="6" placeholder="Tối thiểu 6 ký tự"
+                                               autocomplete="new-password" required>
+                                        <button type="button" class="password-toggle-btn"
+                                                data-password-toggle="newPassword"
+                                                aria-label="Hiện mật khẩu mới" aria-pressed="false">
+                                            <svg class="ui-icon ui-icon-sm icon-eye-open" aria-hidden="true"><use href="#icon-eye"/></svg>
+                                            <svg class="ui-icon ui-icon-sm icon-eye-off d-none" aria-hidden="true"><use href="#icon-eye-off"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="confirmNewPassword">
+                                        Nhập lại mật khẩu <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <div class="input-icon-wrap">
+                                        <input type="password" id="confirmNewPassword" name="confirmPassword"
+                                               class="form-control has-trailing-btn"
+                                               minlength="6" autocomplete="new-password" required>
+                                        <button type="button" class="password-toggle-btn"
+                                                data-password-toggle="confirmNewPassword"
+                                                aria-label="Hiện mật khẩu nhập lại" aria-pressed="false">
+                                            <svg class="ui-icon ui-icon-sm icon-eye-open" aria-hidden="true"><use href="#icon-eye"/></svg>
+                                            <svg class="ui-icon ui-icon-sm icon-eye-off d-none" aria-hidden="true"><use href="#icon-eye-off"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <button type="submit" class="btn btn-warning">
+                                    <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-lock"/></svg>
+                                    <span>Cập nhật mật khẩu</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/user-layout :: footer}"></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+<script>
+    (function () {
+        const previewImg = document.getElementById('profileAvatarPreview');
+        const previewIcon = document.getElementById('profileAvatarIcon');
+        const quickInput = document.getElementById('quickAvatarInput');
+        const quickActions = document.getElementById('quickAvatarActions');
+        const cancelQuickBtn = document.getElementById('cancelQuickAvatarBtn');
+        const defaultToolbar = document.getElementById('defaultAvatarToolbar');
+        const formInput = document.getElementById('formAvatarInput');
+        const initialSrc = previewImg ? (previewImg.getAttribute('src') || '') : '';
+        let objectUrl = null;
+
+        function revokeUrl() {
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+            }
+        }
+
+        function renderAvatar(src) {
+            if (src) {
+                previewImg.src = src;
+                previewImg.style.display = '';
+                previewIcon.style.display = 'none';
+            } else {
+                previewImg.removeAttribute('src');
+                previewImg.style.display = 'none';
+                previewIcon.style.display = '';
+            }
+        }
+
+        function validateFile(file, inputEl) {
+            if (!file) return false;
+            if (file.size > 10 * 1024 * 1024) {
+                alert('Kích thước ảnh không được vượt quá 10MB!');
+                inputEl.value = '';
+                return false;
+            }
+            return true;
+        }
+
+        if (quickInput) {
+            quickInput.addEventListener('change', function () {
+                revokeUrl();
+                const file = quickInput.files && quickInput.files[0];
+                if (validateFile(file, quickInput)) {
+                    if (formInput) formInput.value = '';
+                    objectUrl = URL.createObjectURL(file);
+                    renderAvatar(objectUrl);
+                    quickActions.classList.remove('d-none');
+                    quickActions.classList.add('d-flex');
+                    if (defaultToolbar) defaultToolbar.classList.add('d-none');
+                } else {
+                    renderAvatar(initialSrc);
+                    quickActions.classList.add('d-none');
+                    quickActions.classList.remove('d-flex');
+                    if (defaultToolbar) defaultToolbar.classList.remove('d-none');
+                }
+            });
+        }
+
+        if (cancelQuickBtn) {
+            cancelQuickBtn.addEventListener('click', function () {
+                revokeUrl();
+                if (quickInput) quickInput.value = '';
+                renderAvatar(initialSrc);
+                quickActions.classList.add('d-none');
+                quickActions.classList.remove('d-flex');
+                if (defaultToolbar) defaultToolbar.classList.remove('d-none');
+            });
+        }
+
+        if (formInput) {
+            formInput.addEventListener('change', function () {
+                revokeUrl();
+                const file = formInput.files && formInput.files[0];
+                if (validateFile(file, formInput)) {
+                    if (quickInput) quickInput.value = '';
+                    quickActions.classList.add('d-none');
+                    quickActions.classList.remove('d-flex');
+                    if (defaultToolbar) defaultToolbar.classList.remove('d-none');
+                    objectUrl = URL.createObjectURL(file);
+                    renderAvatar(objectUrl);
+                } else {
+                    renderAvatar(initialSrc);
+                }
+            });
+        }
+    })();
+</script>
+</body>
+</html>

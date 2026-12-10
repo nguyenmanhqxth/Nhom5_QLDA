@@ -1,9 +1,174 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Quản lý độc giả')}"></head>
-<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4">
-<h1 class="h3 mb-4">Quản lý độc giả</h1><div th:replace="~{fragments/layout :: messages}"></div>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý độc giả - Thư Viện Tri Thức Việt</title>
+    <th:block th:replace="~{fragments/head :: commonAssets}"></th:block>
+    <link th:href="@{/css/admin.css}" rel="stylesheet">
+</head>
+<body>
+<div class="wrapper">
+    <th:block th:replace="~{fragments/admin-layout :: sidebar('readers')}"></th:block>
 
-<form method="get" class="d-flex gap-2 mb-3"><input class="form-control" name="search" th:value="${search}" placeholder="Tên, tài khoản, email, số điện thoại hoặc mã thẻ"><button class="btn btn-primary">Tìm</button></form>
-<div class="table-responsive card"><table class="table"><thead><tr><th>Mã thẻ</th><th>Họ tên / Tài khoản</th><th>Email / SĐT</th><th>Hạn thẻ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody><tr th:each="r : ${readers}"><td th:text="${r.readerCode}"></td><td><span th:text="${r.user.fullName}"></span><br><small th:text="${r.user.username}"></small></td><td><span th:text="${r.user.email}"></span><br><span th:text="${r.user.phone}"></span></td><td th:text="${r.memberExpiry}"></td><td th:text="${r.user.enabled ? 'Hoạt động' : 'Đã khóa'}"></td><td><a class="btn btn-sm btn-outline-primary" th:href="@{/admin/readers/edit/{id}(id=${r.id})}">Sửa hồ sơ</a><form th:action="@{/admin/readers/enabled/{id}(id=${r.id})}" method="post" class="mt-2"><input type="hidden" name="enabled" th:value="${!r.user.enabled}"><button class="btn btn-sm btn-outline-secondary" th:text="${r.user.enabled ? 'Khóa' : 'Mở khóa'}"></button></form></td></tr></tbody></table></div><p th:if="${#lists.isEmpty(readers)}">Không tìm thấy độc giả.</p>
-</main></body></html>
+    <div id="content">
+        <header th:replace="~{fragments/admin-layout :: topbar('Quản lý độc giả', null)}"></header>
+
+        <main id="main-content" class="admin-main" tabindex="-1">
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-4" role="status">
+                <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+                <div class="alert-content" th:text="${success}"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+                <div class="alert-content" th:text="${error}"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+            </div>
+
+            <!-- SEARCH TOOLBAR -->
+            <section class="toolbar-card" aria-label="Tìm kiếm độc giả">
+                <form th:action="@{/admin/readers}" method="get" class="d-flex gap-2 flex-wrap">
+                    <div class="input-icon-wrap flex-grow-1" style="max-width:400px">
+                        <label for="readerSearchInput" class="sr-only">Tìm kiếm độc giả</label>
+                        <span class="input-leading-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-sm"><use href="#icon-search"/></svg>
+                        </span>
+                        <input type="search" id="readerSearchInput" name="search"
+                               class="form-control has-leading-icon"
+                               placeholder="Mã thẻ DG..., họ tên, email, SĐT..."
+                               th:value="${search}">
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-search"/></svg>
+                        <span>Tìm kiếm</span>
+                    </button>
+                    <a th:href="@{/admin/readers}" class="btn btn-outline-secondary">
+                        <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-refresh"/></svg>
+                        <span>Đặt lại</span>
+                    </a>
+                </form>
+            </section>
+
+            <!-- READERS TABLE -->
+            <section class="card overflow-hidden" aria-labelledby="readersTableHeading">
+                <div class="card-header">
+                    <h2 id="readersTableHeading" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                        <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-id-card"/></svg>
+                        <span>Danh sách thẻ độc giả</span>
+                        <span class="status-badge status-badge-primary tabular-nums"
+                              th:text="${pagination.page.totalElements}"></span>
+                    </h2>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Mã thẻ</th>
+                                    <th>Họ tên &amp; Tài khoản</th>
+                                    <th>Email</th>
+                                    <th>SĐT</th>
+                                    <th>Ngày cấp</th>
+                                    <th>Giới hạn mượn</th>
+                                    <th>Trạng thái TK</th>
+                                    <th>Đang mượn</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="reader, i : ${readers}">
+                                    <td th:text="${pagination.page.pageable.offset + i.count}"></td>
+                                    <td>
+                                        <span class="status-badge status-badge-primary font-mono"
+                                              th:text="${reader.readerCode}"></span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <img th:if="${reader.user.avatar != null and !#strings.isEmpty(reader.user.avatar)}"
+                                                 th:src="${#strings.startsWith(reader.user.avatar, '/images/')} ? @{${reader.user.avatar}} : ${reader.user.avatar}"
+                                                 th:alt="'Ảnh đại diện ' + ${reader.user.fullName}"
+                                                 loading="lazy" width="36" height="36"
+                                                 class="rounded-circle border flex-shrink-0"
+                                                 style="width:36px;height:36px;object-fit:cover;">
+                                            <span th:if="${reader.user.avatar == null or #strings.isEmpty(reader.user.avatar)}"
+                                                  class="user-chip-fallback" style="width:36px;height:36px" aria-hidden="true">
+                                                <svg class="ui-icon ui-icon-sm"><use href="#icon-user"/></svg>
+                                            </span>
+                                            <div>
+                                                <strong th:text="${reader.user.fullName}"></strong>
+                                                <small class="d-block" style="color:var(--color-text-muted)"
+                                                       th:text="${reader.user.username}"></small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td th:text="${reader.user.email}"></td>
+                                    <td class="tabular-nums" th:text="${reader.user.phone ?: '—'}"></td>
+                                    <td class="tabular-nums" th:text="${reader.memberSince}"></td>
+                                    <td class="tabular-nums fw-semibold" th:text="${reader.maxBorrowAllowed} + ' cuốn'"></td>
+                                    <td>
+                                        <span th:if="${reader.user.enabled}" class="status-badge status-badge-success">
+                                            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-check"/></svg>
+                                            <span>Hoạt động</span>
+                                        </span>
+                                        <span th:if="${!reader.user.enabled}" class="status-badge status-badge-neutral">
+                                            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-ban"/></svg>
+                                            <span>Đã khóa</span>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span th:with="count=${borrowingCount[reader.id] != null ? borrowingCount[reader.id] : 0}"
+                                              th:class="${count > 0} ? 'status-badge status-badge-warning tabular-nums' : 'status-badge status-badge-neutral tabular-nums'"
+                                              th:text="${count}"></span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-2 flex-wrap">
+                                            <a th:href="@{/admin/readers/edit/{id}(id=${reader.id})}"
+                                               class="btn btn-sm btn-outline-primary"
+                                               th:attr="aria-label='Sửa hồ sơ ' + ${reader.user.fullName}"
+                                               title="Sửa hồ sơ và thẻ">
+                                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-edit"/></svg>
+                                                <span>Sửa</span>
+                                            </a>
+
+                                            <form th:action="@{/admin/readers/toggle-status/{id}(id=${reader.id})}"
+                                                  method="post" class="m-0">
+                                                <button type="submit"
+                                                        th:class="${reader.user.enabled} ? 'btn btn-sm btn-outline-warning' : 'btn btn-sm btn-outline-success'"
+                                                        th:attr="aria-label=${reader.user.enabled ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}"
+                                                        th:title="${reader.user.enabled} ? 'Khóa tài khoản' : 'Mở khóa tài khoản'">
+                                                    <svg class="ui-icon ui-icon-xs" aria-hidden="true">
+                                                        <use th:attr="href=${reader.user.enabled ? '#icon-ban' : '#icon-unlock'}"/>
+                                                    </svg>
+                                                    <span th:text="${reader.user.enabled} ? 'Khóa' : 'Mở khóa'"></span>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(readers)}">
+                                    <td colspan="10">
+                                        <div class="empty-state">
+                                            <div class="empty-state-icon" aria-hidden="true">
+                                                <svg class="ui-icon ui-icon-lg"><use href="#icon-users"/></svg>
+                                            </div>
+                                            <p class="fw-semibold mb-0 mx-auto">Không tìm thấy độc giả nào</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{fragments/pagination :: controls}"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

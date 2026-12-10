@@ -1,15 +1,191 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Đăng ký độc giả')}"></head>
-<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4">
-<h1 class="h3 mb-4">Đăng ký độc giả</h1><div th:replace="~{fragments/layout :: messages}"></div>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đăng ký thẻ độc giả - Thư Viện Tri Thức Việt</title>
+    <th:block th:replace="~{fragments/head :: commonAssets}"></th:block>
+    <link th:href="@{/css/user.css}" rel="stylesheet">
+</head>
+<body class="auth-page">
+<a href="#main-content" class="skip-link">Chuyển đến nội dung chính</a>
+<svg th:replace="~{fragments/icons :: sprite}"></svg>
 
-<form th:action="@{/auth/register}" method="post" class="card p-4 mx-auto" style="max-width:600px">
-<label>Họ và tên<input name="fullName" class="form-control" required maxlength="255"></label>
-<label>Tên đăng nhập<input name="username" class="form-control" required pattern="[A-Za-z0-9_]{3,50}" title="3–50 chữ, số hoặc dấu gạch dưới"></label>
-<label>Email<input name="email" type="email" class="form-control" required maxlength="255"></label>
-<label>Mật khẩu<input name="password" type="password" class="form-control" required minlength="6" maxlength="72"></label>
-<label>Xác nhận mật khẩu<input name="confirmPassword" type="password" class="form-control" required minlength="6" maxlength="72"></label>
-<label>Số điện thoại<input name="phone" class="form-control" required maxlength="30"></label>
-<label>Địa chỉ<input name="address" class="form-control" maxlength="255"></label><button class="btn btn-primary mt-3">Đăng ký</button></form>
-</main></body></html>
+<header class="auth-topbar">
+    <a class="brand-lockup" th:href="@{/user/home}">
+        <span class="brand-mark" aria-hidden="true">
+            <svg class="ui-icon"><use href="#icon-book-open"/></svg>
+        </span>
+        <span>
+            Thư Viện Tri Thức Việt
+            <span class="brand-text-sub">Cổng thư viện số</span>
+        </span>
+    </a>
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Chuyển giao diện sáng/tối">
+            <svg class="ui-icon ui-icon-sm theme-icon-moon" aria-hidden="true"><use href="#icon-moon"/></svg>
+            <svg class="ui-icon ui-icon-sm theme-icon-sun" aria-hidden="true"><use href="#icon-sun"/></svg>
+        </button>
+        <a th:href="@{/user/home}" class="btn btn-outline-secondary btn-sm">
+            <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+            <span>Trang chủ</span>
+        </a>
+    </div>
+</header>
+
+<main id="main-content" class="auth-main" tabindex="-1">
+    <div class="auth-card auth-card-wide stagger-item">
+        <div class="auth-header">
+            <div class="auth-brand-badge" aria-hidden="true">
+                <svg class="ui-icon ui-icon-lg"><use href="#icon-user-plus"/></svg>
+            </div>
+            <h1 class="auth-title">Tạo tài khoản độc giả</h1>
+            <p class="auth-subtitle">Đăng ký trực tuyến để được cấp mã thẻ độc giả và mượn sách ngay</p>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger mb-3" role="alert">
+            <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+            <div class="alert-content" th:text="${error}"></div>
+        </div>
+
+        <form th:action="@{/auth/register}" method="post" th:object="${user}">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label" for="fullName">
+                        Họ và tên <span class="required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <div class="input-icon-wrap">
+                        <span class="input-leading-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-sm"><use href="#icon-id-card"/></svg>
+                        </span>
+                        <input type="text" th:field="*{fullName}"
+                               class="form-control has-leading-icon"
+                               placeholder="Nguyễn Văn A"
+                               autocomplete="name" required>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="username">
+                        Tên đăng nhập <span class="required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <div class="input-icon-wrap">
+                        <span class="input-leading-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-sm"><use href="#icon-user"/></svg>
+                        </span>
+                        <input type="text" th:field="*{username}"
+                               class="form-control has-leading-icon"
+                               placeholder="nguyenvana"
+                               autocomplete="username" required>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="email">
+                        Email <span class="required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <div class="input-icon-wrap">
+                        <span class="input-leading-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-sm"><use href="#icon-mail"/></svg>
+                        </span>
+                        <input type="email" th:field="*{email}"
+                               class="form-control has-leading-icon"
+                               placeholder="ban@example.com"
+                               autocomplete="email" required>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="password">
+                        Mật khẩu <span class="required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <div class="input-icon-wrap">
+                        <span class="input-leading-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-sm"><use href="#icon-lock"/></svg>
+                        </span>
+                        <input type="password" th:field="*{password}"
+                               class="form-control has-leading-icon has-trailing-btn"
+                               placeholder="Tối thiểu 6 ký tự"
+                               required minlength="6" maxlength="72" autocomplete="new-password">
+                        <button type="button" class="password-toggle-btn"
+                                data-password-toggle="password"
+                                aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu">
+                            <svg class="ui-icon ui-icon-sm icon-eye-open" aria-hidden="true"><use href="#icon-eye"/></svg>
+                            <svg class="ui-icon ui-icon-sm icon-eye-off d-none" aria-hidden="true"><use href="#icon-eye-off"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="confirmPassword">
+                        Xác nhận mật khẩu <span class="required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <div class="input-icon-wrap">
+                        <span class="input-leading-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-sm"><use href="#icon-lock"/></svg>
+                        </span>
+                        <input type="password" id="confirmPassword" name="confirmPassword"
+                               class="form-control has-leading-icon has-trailing-btn"
+                               placeholder="Nhập lại mật khẩu"
+                               required minlength="6" maxlength="72" autocomplete="new-password">
+                        <button type="button" class="password-toggle-btn"
+                                data-password-toggle="confirmPassword"
+                                aria-label="Hiện mật khẩu xác nhận" aria-pressed="false" title="Hiện mật khẩu">
+                            <svg class="ui-icon ui-icon-sm icon-eye-open" aria-hidden="true"><use href="#icon-eye"/></svg>
+                            <svg class="ui-icon ui-icon-sm icon-eye-off d-none" aria-hidden="true"><use href="#icon-eye-off"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="phone">
+                        Số điện thoại <span class="required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <div class="input-icon-wrap">
+                        <span class="input-leading-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-sm"><use href="#icon-phone"/></svg>
+                        </span>
+                        <input type="tel" th:field="*{phone}"
+                               class="form-control has-leading-icon"
+                               placeholder="0912345678"
+                               autocomplete="tel" required maxlength="20">
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="address">Địa chỉ liên hệ</label>
+                    <div class="input-icon-wrap">
+                        <span class="input-leading-icon" aria-hidden="true">
+                            <svg class="ui-icon ui-icon-sm"><use href="#icon-map-pin"/></svg>
+                        </span>
+                        <input type="text" th:field="*{address}"
+                               class="form-control has-leading-icon"
+                               placeholder="Quận/Huyện, Tỉnh/Thành phố"
+                               autocomplete="street-address">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mt-4">
+                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-user-plus"/></svg>
+                <span>Hoàn tất đăng ký</span>
+            </button>
+        </form>
+
+        <div class="auth-footer-links">
+            <p class="mb-2">
+                Đã có tài khoản?
+                <a th:href="@{/auth/login}">Đăng nhập ngay</a>
+            </p>
+            <a th:href="@{/user/home}" class="d-inline-flex align-items-center gap-1 fw-semibold" style="color:var(--color-text-muted)">
+                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+                <span>Quay về Trang chủ</span>
+            </a>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

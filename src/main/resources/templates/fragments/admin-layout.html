@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!-- ADMIN CONSOLE SIDEBAR -->
+<th:block th:fragment="sidebar(activePage)">
+    <a href="#main-content" class="skip-link">Chuyển đến nội dung chính</a>
+    <svg th:replace="~{fragments/icons :: sprite}"></svg>
+
+    <nav id="sidebar" aria-label="Điều hướng quản trị">
+        <div class="sidebar-header">
+            <a th:href="@{/admin/books}" class="sidebar-brand-link">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg class="ui-icon"><use href="#icon-book-open"/></svg>
+                </div>
+                <div class="sidebar-brand-copy">
+                    <div class="brand-title">Thư Viện Tri Thức Việt</div>
+                    <small>Quản trị hệ thống</small>
+                </div>
+            </a>
+            <button type="button" class="sidebar-close" data-sidebar-close aria-label="Đóng menu quản trị">
+                <svg class="ui-icon" aria-hidden="true"><use href="#icon-x"/></svg>
+            </button>
+        </div>
+
+        <div class="sidebar-section-label">Điều hành thư viện</div>
+
+        <ul class="list-unstyled components">
+            <li th:classappend="${activePage == 'books'} ? 'active' : ''">
+                <a th:href="@{/admin/books}"
+                   th:attr="aria-current=${activePage == 'books' ? 'page' : null}"
+                   title="Quản lý sách">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-book"/></svg>
+                    <span>Quản lý sách</span>
+                </a>
+            </li>
+            <li th:classappend="${activePage == 'categories'} ? 'active' : ''">
+                <a th:href="@{/admin/categories}"
+                   th:attr="aria-current=${activePage == 'categories' ? 'page' : null}"
+                   title="Quản lý thể loại">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-tags"/></svg>
+                    <span>Thể loại</span>
+                </a>
+            </li>
+            <li th:classappend="${activePage == 'borrows'} ? 'active' : ''">
+                <a th:href="@{/admin/borrows}"
+                   th:attr="aria-current=${activePage == 'borrows' ? 'page' : null}"
+                   title="Quản lý phiếu mượn">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-clipboard-list"/></svg>
+                    <span>Phiếu mượn</span>
+                </a>
+            </li>
+            <li th:classappend="${activePage == 'readers'} ? 'active' : ''">
+                <a th:href="@{/admin/readers}"
+                   th:attr="aria-current=${activePage == 'readers' ? 'page' : null}"
+                   title="Quản lý độc giả">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-users"/></svg>
+                    <span>Độc giả</span>
+                </a>
+            </li>
+            <li sec:authorize="hasRole('ADMIN')"
+                th:classappend="${activePage == 'statistics'} ? 'active' : ''">
+                <a th:href="@{/admin/statistics}"
+                   th:attr="aria-current=${activePage == 'statistics' ? 'page' : null}"
+                   title="Thống kê &amp; báo cáo">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-chart-bar"/></svg>
+                    <span>Thống kê</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <a th:href="@{/user/profile}" class="user-info" title="Hồ sơ cá nhân &amp; ảnh đại diện">
+                <img th:if="${session != null and session.userAvatar != null and !#strings.isEmpty(session.userAvatar)}"
+                     th:src="${#strings.startsWith(session.userAvatar, '/images/')} ? @{${session.userAvatar}} : ${session.userAvatar}" alt="Ảnh đại diện"
+                     width="36" height="36" class="sidebar-avatar">
+                <span th:if="${session == null or session.userAvatar == null or #strings.isEmpty(session.userAvatar)}"
+                      class="sidebar-avatar-fallback" aria-hidden="true">
+                    <svg class="ui-icon ui-icon-sm"><use href="#icon-user"/></svg>
+                </span>
+                <div class="user-info-meta">
+                    <strong sec:authentication="name"></strong>
+                    <small sec:authorize="hasRole('ADMIN')">Administrator</small>
+                </div>
+            </a>
+            <form th:action="@{/auth/logout}" method="post" class="m-0">
+                <button type="submit" class="btn-logout" title="Đăng xuất khỏi hệ thống">
+                    <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-log-out"/></svg>
+                    <span>Đăng xuất</span>
+                </button>
+            </form>
+        </div>
+    </nav>
+</th:block>
+
+<!-- ADMIN CONSOLE TOP APP BAR -->
+<header th:fragment="topbar(pageTitle, pendingCount)" class="admin-topbar">
+    <div class="admin-topbar-left">
+        <button type="button" id="sidebarCollapse" class="btn-toggle"
+                aria-label="Đóng hoặc mở thanh điều hướng" aria-controls="sidebar" aria-expanded="true">
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-sidebar"/></svg>
+        </button>
+        <h1 class="admin-page-heading" th:text="${pageTitle}">Quản trị</h1>
+    </div>
+
+    <div class="admin-topbar-right">
+        <a th:if="${pendingCount != null and pendingCount > 0}"
+           th:href="@{/admin/borrows(status='PENDING')}"
+           class="status-badge status-badge-warning text-decoration-none"
+           title="Xem các yêu cầu mượn đang chờ duyệt">
+            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-bell"/></svg>
+            <span class="tabular-nums" th:text="${pendingCount}"></span>
+            <span class="d-none d-sm-inline">chờ duyệt</span>
+        </a>
+
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Chuyển giao diện sáng/tối">
+            <svg class="ui-icon ui-icon-sm theme-icon-moon" aria-hidden="true"><use href="#icon-moon"/></svg>
+            <svg class="ui-icon ui-icon-sm theme-icon-sun" aria-hidden="true"><use href="#icon-sun"/></svg>
+        </button>
+
+        <a th:replace="~{fragments/site-link :: button}"></a>
+    </div>
+</header>
+
+</body>
+</html>

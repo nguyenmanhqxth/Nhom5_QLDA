@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="controls" class="pagination-bar" th:if="${pagination != null}">
+    <small class="pagination-summary">
+        Hiển thị <strong th:text="${pagination.start}">1</strong>–<strong th:text="${pagination.end}">20</strong>
+        trên tổng số <strong th:text="${pagination.page.totalElements}">20</strong> bản ghi
+    </small>
+    <nav th:if="${pagination.page.totalPages > 1}" aria-label="Phân trang">
+        <ul class="pagination pagination-sm flex-wrap mb-0">
+            <li class="page-item" th:classappend="${pagination.page.first} ? 'disabled'">
+                <a th:if="${!pagination.page.first}" class="page-link" th:href="@{${pagination.url(0)}}"
+                   aria-label="Trang đầu">«</a>
+                <span th:if="${pagination.page.first}" class="page-link" aria-hidden="true">«</span>
+            </li>
+            <li class="page-item" th:classappend="${pagination.page.first} ? 'disabled'">
+                <a th:if="${!pagination.page.first}" class="page-link" rel="prev"
+                   th:href="@{${pagination.url(pagination.page.number - 1)}}">Trước</a>
+                <span th:if="${pagination.page.first}" class="page-link">Trước</span>
+            </li>
+            <li th:each="number : ${pagination.numbers}" class="page-item"
+                th:classappend="${number == pagination.page.number} ? 'active'">
+                <a class="page-link" th:href="@{${pagination.url(number)}}" th:text="${number + 1}"
+                   th:attr="aria-current=${number == pagination.page.number ? 'page' : null}">1</a>
+            </li>
+            <li class="page-item" th:classappend="${pagination.page.last} ? 'disabled'">
+                <a th:if="${!pagination.page.last}" class="page-link" rel="next"
+                   th:href="@{${pagination.url(pagination.page.number + 1)}}">Sau</a>
+                <span th:if="${pagination.page.last}" class="page-link">Sau</span>
+            </li>
+            <li class="page-item" th:classappend="${pagination.page.last} ? 'disabled'">
+                <a th:if="${!pagination.page.last}" class="page-link"
+                   th:href="@{${pagination.url(pagination.page.totalPages - 1)}}" aria-label="Trang cuối">»</a>
+                <span th:if="${pagination.page.last}" class="page-link" aria-hidden="true">»</span>
+            </li>
+        </ul>
+    </nav>
+</div>
+</body>
+</html>

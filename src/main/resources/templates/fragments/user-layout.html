@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!-- READER PORTAL HEADER & NAVBAR -->
+<th:block th:fragment="navbar(activePage)">
+    <a href="#main-content" class="skip-link">Chuyển đến nội dung chính</a>
+    <svg th:replace="~{fragments/icons :: sprite}"></svg>
+
+    <header class="portal-header">
+        <nav class="navbar navbar-expand-lg user-navbar" aria-label="Điều hướng cổng độc giả">
+            <div class="container">
+                <a class="brand-lockup" th:href="@{/user/home}">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg class="ui-icon"><use href="#icon-book-open"/></svg>
+                    </span>
+                    <span>
+                        Thư Viện Tri Thức Việt
+                        <span class="brand-text-sub">Cổng thư viện số</span>
+                    </span>
+                </a>
+
+                <div class="d-flex align-items-center gap-2 d-lg-none">
+                    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Chuyển giao diện sáng/tối">
+                        <svg class="ui-icon ui-icon-sm theme-icon-moon" aria-hidden="true"><use href="#icon-moon"/></svg>
+                        <svg class="ui-icon ui-icon-sm theme-icon-sun" aria-hidden="true"><use href="#icon-sun"/></svg>
+                    </button>
+                    <button class="navbar-toggler" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                            aria-controls="navbarNav" aria-expanded="false" aria-label="Mở menu điều hướng">
+                        <svg class="ui-icon" aria-hidden="true"><use href="#icon-menu"/></svg>
+                    </button>
+                </div>
+
+                <div class="collapse navbar-collapse mt-3 mt-lg-0" id="navbarNav">
+                    <ul class="navbar-nav me-auto ms-lg-4">
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/user/home}"
+                               th:classappend="${activePage == 'home'} ? ' active' : ''"
+                               th:attr="aria-current=${activePage == 'home' ? 'page' : null}">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-home"/></svg>
+                                <span>Trang chủ</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/books/list}"
+                               th:classappend="${activePage == 'books'} ? ' active' : ''"
+                               th:attr="aria-current=${activePage == 'books' ? 'page' : null}">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-book"/></svg>
+                                <span>Kho sách</span>
+                            </a>
+                        </li>
+                        <li class="nav-item" sec:authorize="hasRole('USER')">
+                            <a class="nav-link" th:href="@{/user/my-borrows}"
+                               th:classappend="${activePage == 'borrows'} ? ' active' : ''"
+                               th:attr="aria-current=${activePage == 'borrows' ? 'page' : null}">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-clipboard-list"/></svg>
+                                <span>Phiếu của tôi</span>
+                            </a>
+                        </li>
+                        <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                            <a class="nav-link nav-link-admin" th:href="@{/admin/books}">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-book"/></svg>
+                                <span>Quản trị</span>
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="navbar-nav align-items-lg-center gap-2 mt-2 mt-lg-0">
+                        <button type="button" class="theme-toggle d-none d-lg-inline-flex" data-theme-toggle
+                                aria-label="Chuyển giao diện sáng/tối">
+                            <svg class="ui-icon ui-icon-sm theme-icon-moon" aria-hidden="true"><use href="#icon-moon"/></svg>
+                            <svg class="ui-icon ui-icon-sm theme-icon-sun" aria-hidden="true"><use href="#icon-sun"/></svg>
+                        </button>
+
+                        <th:block sec:authorize="!isAuthenticated()">
+                            <a class="nav-link" th:href="@{/auth/login}">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-log-in"/></svg>
+                                <span>Đăng nhập</span>
+                            </a>
+                            <a class="btn btn-primary" th:href="@{/auth/register}">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-user-plus"/></svg>
+                                <span>Đăng ký</span>
+                            </a>
+                        </th:block>
+
+                        <div class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                            <a class="nav-link dropdown-toggle user-chip" href="#" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <img th:if="${session != null and session.userAvatar != null and !#strings.isEmpty(session.userAvatar)}"
+                                     th:src="${#strings.startsWith(session.userAvatar, '/images/')} ? @{${session.userAvatar}} : ${session.userAvatar}" alt="Ảnh đại diện"
+                                     width="28" height="28" class="user-chip-avatar">
+                                <span th:if="${session == null or session.userAvatar == null or #strings.isEmpty(session.userAvatar)}"
+                                      class="user-chip-fallback" aria-hidden="true">
+                                    <svg class="ui-icon ui-icon-sm"><use href="#icon-user"/></svg>
+                                </span>
+                                <span sec:authentication="name"></span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" th:href="@{/user/profile}"
+                                       th:classappend="${activePage == 'profile'} ? ' active' : ''">
+                                        <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-user"/></svg>
+                                        <span>Hồ sơ cá nhân</span>
+                                    </a>
+                                </li>
+                                <li sec:authorize="hasRole('USER')">
+                                    <a class="dropdown-item" th:href="@{/user/my-borrows}"
+                                       th:classappend="${activePage == 'borrows'} ? ' active' : ''">
+                                        <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-clipboard-list"/></svg>
+                                        <span>Lịch sử phiếu mượn</span>
+                                    </a>
+                                </li>
+                                <li sec:authorize="hasRole('ADMIN')">
+                                    <a class="dropdown-item" th:href="@{/admin/books}">
+                                        <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-book"/></svg>
+                                        <span>Bảng quản trị</span>
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form th:action="@{/auth/logout}" method="post" class="m-0">
+                                        <button type="submit" class="dropdown-item dropdown-danger w-100 border-0 bg-transparent">
+                                            <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-log-out"/></svg>
+                                            <span>Đăng xuất</span>
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+</th:block>
+
+<!-- READER PORTAL FOOTER -->
+<footer th:fragment="footer" class="user-footer">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="brand-mark" style="width:2rem;height:2rem;border-radius:0.5rem" aria-hidden="true">
+                    <svg class="ui-icon ui-icon-sm"><use href="#icon-book-open"/></svg>
+                </span>
+                <strong style="color:var(--color-text)">Thư Viện Tri Thức Việt</strong>
+                <span aria-hidden="true">•</span>
+                <span>&copy; 2026 Nhóm 5</span>
+            </div>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

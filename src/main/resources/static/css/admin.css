@@ -1,0 +1,686 @@
+/* ==========================================================================
+   THƯ VIỆN TRI THỨC VIỆT — ADMIN OPERATIONS CONSOLE STYLES
+   Consumes semantic tokens from /css/tokens.css exclusively (Zero Raw Hex)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. ADMIN APP SHELL & ADAPTIVE SIDEBAR
+   -------------------------------------------------------------------------- */
+.wrapper {
+    display: flex;
+    min-height: 100dvh;
+    background-color: var(--color-bg);
+}
+
+#sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 264px;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    border-right: 1px solid var(--sidebar-border);
+    transition: width var(--duration-normal) var(--ease-out),
+                transform var(--duration-normal) var(--ease-out);
+    z-index: var(--z-drawer);
+}
+
+#sidebar.collapsed {
+    width: 76px;
+}
+
+.sidebar-header {
+    padding: 1.25rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--sidebar-border);
+    min-height: 4.25rem;
+}
+
+.sidebar-brand-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-decoration: none;
+    color: var(--sidebar-text-active);
+    min-width: 0;
+    flex: 1;
+}
+
+.sidebar-close {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--touch-min);
+    height: var(--touch-min);
+    border: 1px solid var(--sidebar-border);
+    border-radius: var(--radius-sm);
+    background: var(--sidebar-surface);
+    color: var(--sidebar-text-active);
+}
+
+body.drawer-open {
+    overflow: hidden;
+}
+
+.sidebar-header .brand-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--primitive-blue-600), var(--primitive-violet-600));
+    color: var(--primitive-white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-sm);
+}
+
+.sidebar-brand-copy {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.sidebar-header .brand-title {
+    font-size: 0.9375rem;
+    font-weight: 800;
+    margin: 0;
+    color: var(--sidebar-text-active);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebar-header small {
+    display: block;
+    color: var(--primitive-slate-400);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.sidebar-section-label {
+    padding: 1rem 1.25rem 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--primitive-slate-400);
+}
+
+#sidebar ul.components {
+    padding: 0.5rem 0.75rem;
+    margin: 0;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+#sidebar > .sidebar-header,
+#sidebar > .sidebar-section-label,
+#sidebar > .sidebar-footer,
+#sidebar ul.components > li {
+    flex-shrink: 0;
+}
+
+#sidebar ul.components li a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--touch-min);
+    padding: 0.625rem 0.875rem;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: var(--text-sm);
+    border-radius: var(--radius-sm);
+    transition: background-color var(--duration-fast) var(--ease-out),
+                color var(--duration-fast) var(--ease-out);
+}
+
+#sidebar ul.components li a:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+    color: var(--sidebar-text-active);
+}
+
+#sidebar ul.components li.active a {
+    background: linear-gradient(90deg, rgba(59, 130, 246, 0.24), rgba(124, 58, 237, 0.16));
+    color: var(--sidebar-text-active);
+    box-shadow: inset 3px 0 0 var(--primitive-blue-400);
+}
+
+/* Collapsed Desktop Rail */
+#sidebar.collapsed .sidebar-brand-copy,
+#sidebar.collapsed .sidebar-section-label,
+#sidebar.collapsed ul.components li a span,
+#sidebar.collapsed .sidebar-footer .user-info-meta,
+#sidebar.collapsed .btn-logout span {
+    display: none;
+}
+
+#sidebar.collapsed .sidebar-header {
+    justify-content: center;
+    padding: 1.25rem 0.5rem;
+}
+
+#sidebar.collapsed ul.components li a {
+    justify-content: center;
+    padding: 0.625rem;
+}
+
+#sidebar.collapsed .sidebar-footer .user-info {
+    justify-content: center;
+    padding: 0.5rem;
+}
+
+/* Sidebar Footer (User Profile + Separated Destructive Logout) */
+.sidebar-footer {
+    padding: 0.875rem 0.75rem 1rem;
+    border-top: 1px solid var(--sidebar-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.sidebar-footer .user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--radius-sm);
+    color: var(--sidebar-text-active);
+    text-decoration: none;
+    transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.sidebar-footer .user-info:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-full);
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    flex-shrink: 0;
+}
+
+.sidebar-avatar-fallback {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-full);
+    background-color: var(--sidebar-surface);
+    color: var(--primitive-blue-300);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.user-info-meta {
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.user-info-meta strong {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--sidebar-text-active);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.user-info-meta small {
+    display: block;
+    color: var(--primitive-slate-400);
+    font-size: 0.7rem;
+}
+
+.btn-logout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: var(--touch-min);
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-sm);
+    background-color: rgba(220, 38, 38, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.25);
+    color: var(--primitive-red-200);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    transition: background-color var(--duration-fast) var(--ease-out),
+                color var(--duration-fast) var(--ease-out),
+                border-color var(--duration-fast) var(--ease-out);
+}
+
+.btn-logout:hover {
+    background-color: var(--primitive-red-600);
+    border-color: var(--primitive-red-600);
+    color: var(--primitive-white);
+}
+
+/* Mobile Drawer Scrim */
+.sidebar-scrim {
+    position: fixed;
+    inset: 0;
+    background-color: var(--color-scrim);
+    backdrop-filter: blur(4px);
+    z-index: var(--z-backdrop);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-normal) var(--ease-out);
+}
+
+.sidebar-scrim.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* --------------------------------------------------------------------------
+   2. MAIN CONTENT COLUMN & STICKY TOP APP BAR
+   -------------------------------------------------------------------------- */
+#content {
+    flex: 1;
+    min-width: 0;
+    margin-left: 264px;
+    display: flex;
+    flex-direction: column;
+    transition: margin-left var(--duration-normal) var(--ease-out);
+}
+
+#sidebar.collapsed ~ #content {
+    margin-left: 76px;
+}
+
+.admin-topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    min-height: 4.25rem;
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    padding: 0.625rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    box-shadow: var(--shadow-xs);
+}
+
+.admin-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    min-width: 0;
+}
+
+.btn-toggle {
+    width: var(--touch-min);
+    height: var(--touch-min);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    flex-shrink: 0;
+    transition: background-color var(--duration-fast) var(--ease-out),
+                color var(--duration-fast) var(--ease-out);
+}
+
+.btn-toggle:hover {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+}
+
+.admin-page-heading {
+    font-size: var(--text-lg);
+    font-weight: 800;
+    color: var(--color-text);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.admin-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-shrink: 0;
+}
+
+.admin-main {
+    flex: 1;
+    padding: 1.5rem;
+    max-width: 1600px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+/* --------------------------------------------------------------------------
+   3. KPI STAT CARDS (High Contrast, Tabular Metrics, Light & Dark Ready)
+   -------------------------------------------------------------------------- */
+.kpi-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 1.35rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    transition: transform var(--duration-normal) var(--ease-out),
+                box-shadow var(--duration-normal) var(--ease-out),
+                border-color var(--duration-normal) var(--ease-out);
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.kpi-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+}
+
+.kpi-card-blue::before    { background-color: var(--color-secondary); }
+.kpi-card-emerald::before { background-color: var(--color-success); }
+.kpi-card-amber::before   { background-color: var(--color-warning); }
+.kpi-card-crimson::before { background-color: var(--color-danger); }
+
+.kpi-label {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+    margin-bottom: 0.35rem;
+}
+
+.kpi-value {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--text-3xl);
+    font-weight: 800;
+    color: var(--color-text);
+    line-height: 1.1;
+    margin: 0;
+}
+
+.kpi-icon {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.kpi-card-blue .kpi-icon    { background: var(--color-primary-subtle); color: var(--color-primary); }
+.kpi-card-emerald .kpi-icon { background: var(--color-success-bg); color: var(--color-success-text); }
+.kpi-card-amber .kpi-icon   { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.kpi-card-crimson .kpi-icon { background: var(--color-danger-bg); color: var(--color-danger-text); }
+
+/* --------------------------------------------------------------------------
+   4. TOOLBARS, FILTER PILLS, COVER DROPZONE & REJECT POPOVER
+   -------------------------------------------------------------------------- */
+.toolbar-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 1.125rem 1.25rem;
+    margin-bottom: var(--space-lg);
+    box-shadow: var(--shadow-xs);
+}
+
+.status-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: var(--touch-min);
+    padding: 0.4rem 0.9rem;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-surface);
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--duration-fast) var(--ease-out),
+                border-color var(--duration-fast) var(--ease-out),
+                color var(--duration-fast) var(--ease-out);
+}
+
+.status-pill:hover {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+}
+
+.status-pill.active {
+    background-color: var(--btn-primary-bg);
+    border-color: var(--btn-primary-bg);
+    color: var(--color-on-primary);
+}
+
+/* Book Thumbnail in Admin Table */
+.admin-book-thumb {
+    width: 44px;
+    height: 60px;
+    border-radius: var(--radius-xs);
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface-subtle);
+    display: block;
+}
+
+.admin-book-thumb-placeholder {
+    width: 44px;
+    height: 60px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.borrow-detail-lines {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.borrow-detail-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: var(--text-sm);
+}
+
+.borrow-qty-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radius-full);
+    background-color: var(--color-primary-subtle);
+    border: 1px solid var(--color-primary-border);
+    color: var(--color-primary);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.7rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+/* R2 Cover Drag & Drop Zone */
+.cover-dropzone {
+    border: 2px dashed var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    background-color: var(--color-surface-subtle);
+    transition: border-color var(--duration-fast) var(--ease-out),
+                background-color var(--duration-fast) var(--ease-out);
+}
+
+.cover-dropzone.is-dragover,
+.cover-dropzone.border-primary {
+    border-color: var(--color-primary) !important;
+    background-color: var(--color-primary-subtle);
+}
+
+.cover-preview-box {
+    width: 126px;
+    height: 168px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Inline Reject Disclosure Panel in Borrows Table */
+.reject-disclosure {
+    position: relative;
+}
+
+.reject-disclosure > summary {
+    list-style: none;
+}
+
+.reject-disclosure > summary::-webkit-details-marker {
+    display: none;
+}
+
+.reject-panel {
+    margin-top: 0.5rem;
+    padding: 0.875rem;
+    min-width: 230px;
+    background-color: var(--color-surface-elevated);
+    border: 1px solid var(--color-danger-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+/* Analytics Charts */
+.table-sm thead th {
+    white-space: normal;
+}
+
+.table-sm td:first-child:not(.tabular-nums) {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.chart-canvas-box {
+    position: relative;
+    min-height: 250px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* --------------------------------------------------------------------------
+   5. ADAPTIVE BREAKPOINTS (<= 1023px Drawer, >= 1024px Persistent Sidebar)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1023.98px) {
+    .sidebar-close {
+        display: inline-flex;
+    }
+
+    #sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(320px, calc(100vw - 32px)) !important;
+        transform: translateX(-100%);
+        box-shadow: var(--shadow-xl);
+    }
+
+    #sidebar.show {
+        transform: translateX(0);
+    }
+
+    #content,
+    #sidebar.collapsed ~ #content {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .admin-topbar {
+        padding: 0.625rem 1rem;
+    }
+
+    .admin-main {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .admin-topbar {
+        flex-wrap: wrap;
+        gap: var(--space-sm);
+    }
+
+    .admin-topbar-left {
+        flex: 1 1 100%;
+    }
+
+    .admin-topbar-right {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .card-header {
+        flex-wrap: wrap;
+        gap: var(--space-sm);
+    }
+}

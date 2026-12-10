@@ -1,11 +1,292 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Chi tiết sách')}"></head>
-<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4"><h1 class="h3 mb-4">Chi tiết sách</h1><div th:replace="~{fragments/layout :: messages}"></div>
-<div class="card p-4"><div class="row g-4"><div class="col-md-3" th:if="${book.coverImage != null and !#strings.isEmpty(book.coverImage)}"><img th:src="${book.coverImage}" alt="Bìa sách" class="img-fluid rounded" referrerpolicy="no-referrer"></div><div class="col">
-<h2 th:text="${book.title}"></h2><p>Tác giả: <span th:text="${book.author}"></span></p><p>Nhà xuất bản: <span th:text="${book.publisher}"></span></p>
-<p>Thể loại: <span th:text="${book.category != null ? book.category.name : 'Chưa phân loại'}"></span></p><p th:text="${book.description}"></p>
-<p>Còn <strong th:text="${book.availableCopies}"></strong> / <span th:text="${book.totalCopies}"></span> bản</p>
-<p>Phí mượn mỗi cuốn: <strong th:text="${#numbers.formatDecimal(book.borrowFee,0,'COMMA',0,'POINT')} + ' đ'"></strong>. Hạn mượn 14 ngày từ khi giao.</p>
-<form sec:authorize="hasRole('USER')" th:action="@{/user/borrow/{id}(id=${book.id})}" method="post" class="d-flex gap-2 flex-wrap"><label>Số lượng<input type="number" name="quantity" min="1" th:max="${book.availableCopies}" value="1" class="form-control" required></label><button class="btn btn-primary align-self-end" th:disabled="${book.availableCopies <= 0}">Đăng ký mượn</button><a class="btn btn-outline-primary align-self-end" th:href="@{/user/borrow/new}">Chọn nhiều sách</a></form>
-<a sec:authorize="isAnonymous()" th:href="@{/auth/login}">Đăng nhập để mượn sách</a></div></div></div>
-</main></body></html>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${book.title} + ' - Thư Viện Tri Thức Việt'">Chi tiết sách</title>
+    <th:block th:replace="~{fragments/head :: commonAssets}"></th:block>
+    <link th:href="@{/css/user.css}" rel="stylesheet">
+</head>
+<body class="portal-body">
+
+<th:block th:replace="~{fragments/user-layout :: navbar('books')}"></th:block>
+
+<main id="main-content" class="portal-main" tabindex="-1">
+    <div class="container my-4 my-md-5">
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-4" role="status">
+            <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+            <div class="alert-content" th:text="${success}"></div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+            <div class="alert-content" th:text="${error}"></div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+        </div>
+
+        <!-- BREADCRUMB -->
+        <nav aria-label="Đường dẫn điều hướng" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a th:href="@{/user/home}">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a th:href="@{/books/list}">Kho sách</a></li>
+                <li class="breadcrumb-item active" aria-current="page" th:text="${book.title}"></li>
+            </ol>
+        </nav>
+
+        <!-- BOOK DETAIL CARD -->
+        <article class="book-detail-shell stagger-item">
+            <div class="row g-4 g-lg-5 align-items-start">
+                <div class="col-12 col-md-4 col-lg-3 text-center">
+                    <div class="book-detail-cover">
+                        <img th:if="${book.coverImage != null and !#strings.isEmpty(book.coverImage)}"
+                             th:src="${#strings.startsWith(book.coverImage, '/images/')} ? @{${book.coverImage}} : ${book.coverImage}"
+                             th:alt="'Bìa sách ' + ${book.title}">
+                        <div th:if="${book.coverImage == null or #strings.isEmpty(book.coverImage)}"
+                             class="book-placeholder-lg">
+                            <svg class="ui-icon ui-icon-xl" aria-hidden="true"><use href="#icon-book"/></svg>
+                            <span class="small fw-semibold">Chưa có ảnh bìa</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-8 col-lg-9">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span th:if="${book.category != null}" class="status-badge status-badge-primary">
+                            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-tags"/></svg>
+                            <span th:text="${book.category.name}"></span>
+                        </span>
+                        <span th:if="${book.status != null and book.status.name() == 'DISCONTINUED'}"
+                              class="status-badge status-badge-neutral">
+                            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-ban"/></svg>
+                            <span>Ngừng phục vụ</span>
+                        </span>
+                        <span th:if="${(book.status == null or book.status.name() != 'DISCONTINUED') and book.availableCopies > 0}"
+                              class="status-badge status-badge-success">
+                            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+                            <span>Sẵn sàng cho mượn</span>
+                        </span>
+                        <span th:if="${(book.status == null or book.status.name() != 'DISCONTINUED') and book.availableCopies <= 0}"
+                              class="status-badge status-badge-danger">
+                            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+                            <span>Hết sách</span>
+                        </span>
+                    </div>
+
+                    <h1 class="book-detail-title mb-3" th:text="${book.title}"></h1>
+
+                    <!-- METADATA GRID -->
+                    <div class="book-meta-grid mb-4">
+                        <div class="meta-item">
+                            <span class="meta-item-icon" aria-hidden="true">
+                                <svg class="ui-icon ui-icon-sm"><use href="#icon-user"/></svg>
+                            </span>
+                            <div>
+                                <span class="meta-label">Tác giả</span>
+                                <span class="meta-value" th:text="${book.author ?: 'Chưa cập nhật'}"></span>
+                            </div>
+                        </div>
+
+                        <div class="meta-item">
+                            <span class="meta-item-icon" aria-hidden="true">
+                                <svg class="ui-icon ui-icon-sm"><use href="#icon-building"/></svg>
+                            </span>
+                            <div>
+                                <span class="meta-label">Nhà xuất bản</span>
+                                <span class="meta-value" th:text="${book.publisher ?: 'Chưa cập nhật'}"></span>
+                            </div>
+                        </div>
+
+                        <div class="meta-item">
+                            <span class="meta-item-icon" aria-hidden="true">
+                                <svg class="ui-icon ui-icon-sm"><use href="#icon-barcode"/></svg>
+                            </span>
+                            <div>
+                                <span class="meta-label">Mã ISBN</span>
+                                <span class="meta-value font-mono" th:text="${book.isbn ?: 'N/A'}"></span>
+                            </div>
+                        </div>
+
+                        <div class="meta-item">
+                            <span class="meta-item-icon" aria-hidden="true">
+                                <svg class="ui-icon ui-icon-sm"><use href="#icon-calendar"/></svg>
+                            </span>
+                            <div>
+                                <span class="meta-label">Ngày xuất bản</span>
+                                <span class="meta-value tabular-nums"
+                                      th:text="${book.publishDate != null ? #temporals.format(book.publishDate, 'dd/MM/yyyy') : 'N/A'}"></span>
+                            </div>
+                        </div>
+
+                        <div class="meta-item">
+                            <span class="meta-item-icon" aria-hidden="true">
+                                <svg class="ui-icon ui-icon-sm"><use href="#icon-copy"/></svg>
+                            </span>
+                            <div>
+                                <span class="meta-label">Tổng số lượng</span>
+                                <span class="meta-value tabular-nums" th:text="${book.totalCopies} + ' quyển'"></span>
+                            </div>
+                        </div>
+
+                        <div class="meta-item">
+                            <span class="meta-item-icon" aria-hidden="true">
+                                <svg class="ui-icon ui-icon-sm"><use href="#icon-check-circle"/></svg>
+                            </span>
+                            <div>
+                                <span class="meta-label">Còn lại trong kho</span>
+                                <span class="meta-value tabular-nums"
+                                      th:style="${book.availableCopies > 0} ? 'color:var(--color-success-text)' : 'color:var(--color-danger-text)'"
+                                      th:text="${book.availableCopies} + ' quyển'"></span>
+                            </div>
+                        </div>
+
+                        <div class="meta-item" th:if="${book.price > 0}">
+                            <span class="meta-item-icon" aria-hidden="true">
+                                <svg class="ui-icon ui-icon-sm"><use href="#icon-tag"/></svg>
+                            </span>
+                            <div>
+                                <span class="meta-label">Giá bìa tham khảo</span>
+                                <span class="meta-value tabular-nums"
+                                      th:text="${#numbers.formatDecimal(book.price, 0, 'COMMA', 0, 'POINT') + ' đ'}"></span>
+                            </div>
+                        </div>
+
+                        <div class="meta-item">
+                            <span class="meta-item-icon" aria-hidden="true">
+                                <svg class="ui-icon ui-icon-sm"><use href="#icon-banknote"/></svg>
+                            </span>
+                            <div>
+                                <span class="meta-label">Phí mượn sách</span>
+                                <span class="meta-value tabular-nums" style="color:var(--color-warning-text)"
+                                      th:text="${#numbers.formatDecimal(book.borrowFee,0,'COMMA',0,'POINT')} + ' đ'"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DESCRIPTION -->
+                    <div th:if="${book.description != null and !#strings.isEmpty(book.description)}"
+                         class="book-description mb-4">
+                        <h2>
+                            <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-file-text"/></svg>
+                            <span>Giới thiệu nội dung</span>
+                        </h2>
+                        <p th:text="${book.description}"></p>
+                    </div>
+
+                    <!-- BORROW ACTIONS (GUEST / READER SINGLE-BOOK BORROW / ADMIN) -->
+                    <div class="pt-2">
+                        <!-- Khách chưa đăng nhập -->
+                        <div sec:authorize="!isAuthenticated()" class="d-flex gap-3 flex-wrap">
+                            <button th:if="${book.status != null and book.status.name() == 'DISCONTINUED'}"
+                                    type="button" class="btn btn-outline-secondary btn-lg" disabled>
+                                <svg class="ui-icon" aria-hidden="true"><use href="#icon-ban"/></svg>
+                                <span>Ngừng phục vụ</span>
+                            </button>
+                            <a th:if="${(book.status == null or book.status.name() != 'DISCONTINUED') and book.availableCopies > 0}"
+                               th:href="@{/auth/login}" class="btn btn-primary btn-lg">
+                                <svg class="ui-icon" aria-hidden="true"><use href="#icon-log-in"/></svg>
+                                <span>Đăng nhập để mượn sách</span>
+                            </a>
+                            <button th:if="${(book.status == null or book.status.name() != 'DISCONTINUED') and book.availableCopies <= 0}"
+                                    type="button" class="btn btn-outline-secondary btn-lg" disabled>
+                                <svg class="ui-icon" aria-hidden="true"><use href="#icon-ban"/></svg>
+                                <span>Tạm hết sách</span>
+                            </button>
+                            <a th:href="@{/books/list}" class="btn btn-outline-secondary btn-lg">
+                                <svg class="ui-icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+                                <span>Quay lại kho sách</span>
+                            </a>
+                        </div>
+
+                        <!-- Độc giả (ROLE_USER) - US-03 -->
+                        <div sec:authorize="hasRole('USER')">
+                            <div th:if="${alreadyBorrowing == true}" class="d-flex gap-3 flex-wrap">
+                                <a th:href="@{/user/my-borrows}" class="btn btn-info btn-lg">
+                                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-clipboard-check"/></svg>
+                                    <span>Đã có phiếu mượn hiệu lực</span>
+                                </a>
+                                <a th:href="@{/books/list}" class="btn btn-outline-secondary btn-lg">
+                                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+                                    <span>Quay lại kho sách</span>
+                                </a>
+                            </div>
+
+                            <div th:if="${alreadyBorrowing != true and book.status != null and book.status.name() == 'DISCONTINUED'}"
+                                 class="d-flex gap-3 flex-wrap">
+                                <button type="button" class="btn btn-outline-secondary btn-lg" disabled>
+                                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-ban"/></svg>
+                                    <span>Ngừng phục vụ</span>
+                                </button>
+                                <a th:href="@{/books/list}" class="btn btn-outline-secondary btn-lg">
+                                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+                                    <span>Quay lại kho sách</span>
+                                </a>
+                            </div>
+
+                            <div th:if="${alreadyBorrowing != true and (book.status == null or book.status.name() != 'DISCONTINUED') and book.availableCopies <= 0}"
+                                 class="d-flex gap-3 flex-wrap">
+                                <button type="button" class="btn btn-outline-secondary btn-lg" disabled>
+                                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-ban"/></svg>
+                                    <span>Tạm hết sách</span>
+                                </button>
+                                <a th:href="@{/books/list}" class="btn btn-outline-secondary btn-lg">
+                                    <svg class="ui-icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+                                    <span>Quay lại kho sách</span>
+                                </a>
+                            </div>
+
+                            <!-- Available for Reader: Single-book Online Borrow Registration -->
+                            <div th:if="${alreadyBorrowing != true and (book.status == null or book.status.name() != 'DISCONTINUED') and book.availableCopies > 0}"
+                                 class="p-3 rounded-3 mb-3"
+                                 style="background:var(--color-surface-subtle);border:1px solid var(--color-border)">
+                                <div class="d-flex flex-wrap align-items-center gap-3">
+                                    <form th:if="${remainingQuota == null or remainingQuota > 0}"
+                                          th:action="@{/user/borrow/{id}(id=${book.id})}" method="post" class="m-0">
+                                        <button type="submit" class="btn btn-primary btn-lg">
+                                            <svg class="ui-icon" aria-hidden="true"><use href="#icon-book-open"/></svg>
+                                            <span>Đăng ký mượn sách</span>
+                                        </button>
+                                    </form>
+                                    <button th:if="${remainingQuota != null and remainingQuota <= 0}"
+                                            type="button" class="btn btn-outline-secondary btn-lg" disabled>
+                                        <svg class="ui-icon" aria-hidden="true"><use href="#icon-ban"/></svg>
+                                        <span th:text="'Đã đạt giới hạn mượn (' + ${maxBorrowAllowed} + ' cuốn)'"></span>
+                                    </button>
+
+                                    <a th:href="@{/books/list}" class="btn btn-outline-secondary btn-lg">
+                                        <svg class="ui-icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+                                        <span>Quay lại kho sách</span>
+                                    </a>
+                                </div>
+                                <small class="d-block mt-2" style="color:var(--color-text-muted)"
+                                       th:if="${remainingQuota != null}">
+                                    Hạn mức thẻ độc giả còn có thể mượn thêm:
+                                    <strong class="tabular-nums" th:text="${remainingQuota} + ' / ' + ${maxBorrowAllowed} + ' cuốn'"></strong>.
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Quản trị viên -->
+                        <div sec:authorize="hasRole('ADMIN')" class="d-flex gap-3 flex-wrap">
+                            <a th:href="@{/admin/books/edit/{id}(id=${book.id})}" class="btn btn-primary btn-lg">
+                                <svg class="ui-icon" aria-hidden="true"><use href="#icon-edit"/></svg>
+                                <span>Chỉnh sửa thông tin sách</span>
+                            </a>
+                            <a th:href="@{/books/list}" class="btn btn-outline-secondary btn-lg">
+                                <svg class="ui-icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+                                <span>Quay lại kho sách</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/user-layout :: footer}"></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

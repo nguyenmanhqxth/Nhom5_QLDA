@@ -1,9 +1,152 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Quản lý thể loại')}"></head>
-<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4">
-<h1 class="h3 mb-4">Quản lý thể loại</h1><div th:replace="~{fragments/layout :: messages}"></div>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý thể loại - Thư Viện Tri Thức Việt</title>
+    <th:block th:replace="~{fragments/head :: commonAssets}"></th:block>
+    <link th:href="@{/css/admin.css}" rel="stylesheet">
+</head>
+<body>
+<div class="wrapper">
+    <th:block th:replace="~{fragments/admin-layout :: sidebar('categories')}"></th:block>
 
-<form th:action="@{/admin/categories/save}" method="post" class="card p-3 mb-4"><h2 class="h5">Thêm thể loại</h2><input name="name" class="form-control mb-2" placeholder="Tên thể loại" required maxlength="100"><input name="description" class="form-control mb-2" placeholder="Mô tả" maxlength="255"><button class="btn btn-primary">Thêm</button></form>
-<div th:each="c : ${categories}" class="card p-3 mb-3"><form th:action="@{/admin/categories/save}" method="post" class="d-flex gap-2 flex-wrap"><input type="hidden" name="id" th:value="${c.id}"><input aria-label="Tên thể loại" name="name" th:value="${c.name}" class="form-control" required maxlength="100"><input aria-label="Mô tả" name="description" th:value="${c.description}" class="form-control" maxlength="255"><button class="btn btn-outline-primary">Lưu thay đổi</button></form><form th:action="@{/admin/categories/delete/{id}(id=${c.id})}" method="post" class="mt-2" onsubmit="return confirm('Xóa thể loại?')"><button class="btn btn-outline-danger">Xóa</button></form></div>
-</main></body></html>
+    <div id="content">
+        <header th:replace="~{fragments/admin-layout :: topbar('Quản lý thể loại sách', null)}"></header>
+
+        <main id="main-content" class="admin-main" tabindex="-1">
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-4" role="status">
+                <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+                <div class="alert-content" th:text="${success}"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+                <div class="alert-content" th:text="${error}"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+            </div>
+
+            <div class="row g-4 align-items-start">
+                <!-- CATEGORY FORM -->
+                <div class="col-lg-4">
+                    <section class="card" aria-labelledby="catFormHeading">
+                        <div class="card-header">
+                            <h2 id="catFormHeading" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                                <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-tags"/></svg>
+                                <span th:text="${categoryForm.id != null} ? 'Chỉnh sửa thể loại' : 'Thêm thể loại mới'"></span>
+                            </h2>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/admin/categories/save}" method="post" th:object="${categoryForm}">
+                                <input type="hidden" th:field="*{id}">
+                                <div class="mb-3">
+                                    <label class="form-label" for="name">
+                                        Tên thể loại <span class="required-mark" aria-hidden="true">*</span>
+                                    </label>
+                                    <input type="text" th:field="*{name}" class="form-control"
+                                           placeholder="VD: Khoa học dữ liệu" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label" for="description">Mô tả chuyên mục</label>
+                                    <textarea th:field="*{description}" class="form-control" rows="3"
+                                              placeholder="Mô tả ngắn gọn phạm vi sách thuộc thể loại này..."></textarea>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary flex-grow-1">
+                                        <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-save"/></svg>
+                                        <span th:text="${categoryForm.id != null} ? 'Cập nhật' : 'Thêm mới'"></span>
+                                    </button>
+                                    <a th:if="${categoryForm.id != null}" th:href="@{/admin/categories}"
+                                       class="btn btn-outline-secondary">Hủy</a>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- CATEGORIES TABLE -->
+                <div class="col-lg-8">
+                    <section class="card overflow-hidden" aria-labelledby="catTableHeading">
+                        <div class="card-header">
+                            <h2 id="catTableHeading" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                                <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-clipboard-list"/></svg>
+                                <span>Danh sách thể loại</span>
+                                <span class="status-badge status-badge-primary tabular-nums"
+                                      th:text="${#lists.size(categories)}"></span>
+                            </h2>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Tên thể loại</th>
+                                            <th>Mô tả</th>
+                                            <th>Số lượng sách</th>
+                                            <th>Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="cat, i : ${categories}">
+                                            <td th:text="${i.count}"></td>
+                                            <td><strong th:text="${cat.name}"></strong></td>
+                                            <td class="small" style="color:var(--color-text-muted)"
+                                                th:text="${cat.description ?: '—'}"></td>
+                                            <td>
+                                                <a th:href="@{/admin/books(categoryId=${cat.id})}"
+                                                   class="status-badge status-badge-info text-decoration-none tabular-nums"
+                                                   th:text="${bookCounts[cat.id] != null ? bookCounts[cat.id] : 0} + ' sách'"></a>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex gap-2">
+                                                    <a th:href="@{/admin/categories(editId=${cat.id})}"
+                                                       class="btn btn-sm btn-outline-primary btn-icon"
+                                                       th:attr="aria-label='Sửa thể loại ' + ${cat.name}" title="Chỉnh sửa">
+                                                        <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-edit"/></svg>
+                                                    </a>
+                                                    <form th:with="cnt=${bookCounts[cat.id] != null ? bookCounts[cat.id] : 0}"
+                                                          th:if="${cnt == 0}"
+                                                          th:action="@{/admin/categories/delete/{id}(id=${cat.id})}"
+                                                          method="post" class="m-0"
+                                                          onsubmit="return confirm('Xóa thể loại này?')">
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger btn-icon"
+                                                                th:attr="aria-label='Xóa thể loại ' + ${cat.name}" title="Xóa">
+                                                            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-trash"/></svg>
+                                                        </button>
+                                                    </form>
+                                                    <button th:if="${bookCounts[cat.id] != null and bookCounts[cat.id] > 0}"
+                                                            type="button" class="btn btn-sm btn-outline-secondary btn-icon" disabled
+                                                            aria-label="Không thể xóa do đang có sách thuộc thể loại này"
+                                                            title="Đang có sách thuộc thể loại này">
+                                                        <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-lock"/></svg>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr th:if="${#lists.isEmpty(categories)}">
+                                            <td colspan="5">
+                                                <div class="empty-state">
+                                                    <div class="empty-state-icon" aria-hidden="true">
+                                                        <svg class="ui-icon ui-icon-lg"><use href="#icon-tags"/></svg>
+                                                    </div>
+                                                    <p class="fw-semibold mb-0 mx-auto">Chưa có thể loại sách nào</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

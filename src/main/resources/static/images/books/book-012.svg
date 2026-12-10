@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c163f"/><stop offset="1" stop-color="#e04491"/></linearGradient></defs>
+<rect width="300" height="450" fill="url(#g)"/>
+<circle cx="79" cy="359" r="63" fill="#ffffff" fill-opacity="0.10"/><circle cx="246" cy="395" r="26" fill="#ffffff" fill-opacity="0.10"/><circle cx="49" cy="446" r="67" fill="#ffffff" fill-opacity="0.10"/><circle cx="175" cy="395" r="42" fill="#ffffff" fill-opacity="0.06"/><circle cx="77" cy="380" r="80" fill="#ffffff" fill-opacity="0.07"/><circle cx="291" cy="245" r="75" fill="#ffffff" fill-opacity="0.10"/>
+<rect x="0" y="0" width="10" height="450" fill="#000000" opacity="0.18"/>
+<text x="150" y="58" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#ffffff" fill-opacity="0.85">KỸ NĂNG SỐNG</text>
+<line x1="110" y1="72" x2="190" y2="72" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5"/>
+<text text-anchor="middle" font-family="'Times New Roman', 'Noto Serif', 'DejaVu Serif', serif" font-weight="bold" font-size="30" fill="#ffffff"><tspan x="150" y="196.2">Làm việc nhóm</tspan><tspan x="150" y="233.8">nâng cao</tspan></text>
+<text x="150" y="277.8" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-style="italic" fill="#ffffff" fill-opacity="0.9">TS. Phan Phương Châu</text>
+<text x="150" y="420" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.75">NXB Phụ nữ Việt Nam</text>
+</svg>

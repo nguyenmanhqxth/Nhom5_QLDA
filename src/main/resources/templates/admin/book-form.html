@@ -1,6 +1,320 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Thông tin sách')}"></head>
-<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4">
-<h1 class="h3 mb-4">Thông tin sách</h1><div th:replace="~{fragments/layout :: messages}"></div>
-<form th:action="@{/admin/books/save}" method="post" th:object="${book}" class="card p-4"><input type="hidden" th:field="*{id}"><div class="row"><label class="col-md-6">Tên sách<input class="form-control" type="text" th:field="*{title}" required></label><label class="col-md-6">Tác giả<input class="form-control" type="text" th:field="*{author}"></label><label class="col-md-6">Nhà xuất bản<input class="form-control" type="text" th:field="*{publisher}"></label><label class="col-md-6">ISBN / Mã sách<input class="form-control" type="text" th:field="*{isbn}"></label><label class="col-md-6">Ngày xuất bản<input class="form-control" type="date" th:field="*{publishDate}"></label><label class="col-md-6">Tổng số bản<input class="form-control" type="number" th:field="*{totalCopies}" required min="0"></label><label class="col-md-6">Phí mượn mỗi cuốn<input class="form-control" type="number" th:field="*{borrowFee}" required min="0" step="0.01"></label><label class="col-md-6">Giá sách<input class="form-control" type="number" th:field="*{price}" required min="0" step="0.01"></label><label class="col-md-6">Đường dẫn ảnh bìa<input class="form-control" type="text" th:field="*{coverImage}"></label><label class="col-md-6">Thể loại<select class="form-select" name="categoryId"><option value="">Chưa phân loại</option><option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${book.category != null and book.category.id == c.id}"></option></select></label></div><label>Mô tả<textarea class="form-control" th:field="*{description}" maxlength="255"></textarea></label><p class="text-muted mt-3">Số bản còn được tính từ tổng số bản trừ số bản đang mượn.</p><button class="btn btn-primary mt-3">Lưu sách</button></form></main></body></html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${book.id != null} ? 'Chỉnh sửa sách - Quản trị' : 'Thêm sách mới - Quản trị'">Form sách</title>
+    <th:block th:replace="~{fragments/head :: commonAssets}"></th:block>
+    <link th:href="@{/css/admin.css}" rel="stylesheet">
+</head>
+<body>
+<div class="wrapper">
+    <th:block th:replace="~{fragments/admin-layout :: sidebar('books')}"></th:block>
+
+    <div id="content">
+        <header th:replace="~{fragments/admin-layout :: topbar(${book.id != null ? 'Chỉnh sửa sách' : 'Thêm sách mới'}, null)}"></header>
+
+        <main id="main-content" class="admin-main" tabindex="-1">
+            <div class="card mx-auto" style="max-width:860px">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                        <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-book-open"/></svg>
+                        <span th:text="${book.id != null} ? 'Cập nhật thông tin đầu sách' : 'Khai báo đầu sách mới'"></span>
+                    </h2>
+                    <a th:href="@{/admin/books}" class="btn btn-sm btn-outline-secondary">
+                        <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+                        <span>Danh sách sách</span>
+                    </a>
+                </div>
+                <div class="card-body p-4">
+                    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                        <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+                        <div class="alert-content" th:text="${error}"></div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+                    </div>
+
+                    <form th:action="@{/admin/books/save}" method="post" th:object="${book}" enctype="multipart/form-data">
+                        <input type="hidden" th:field="*{id}">
+                        <input type="hidden" th:field="*{coverImage}" id="existingCoverInput">
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label" for="title">
+                                    Tên sách <span class="required-mark" aria-hidden="true">*</span>
+                                </label>
+                                <input type="text" th:field="*{title}" class="form-control"
+                                       placeholder="Nhập tên đầy đủ của ấn phẩm" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="author">Tác giả</label>
+                                <input type="text" th:field="*{author}" class="form-control"
+                                       placeholder="VD: Nguyễn Nhật Ánh, Robert C. Martin...">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="publisher">Nhà xuất bản</label>
+                                <input type="text" th:field="*{publisher}" class="form-control"
+                                       placeholder="VD: NXB Trẻ, Nhã Nam...">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="isbn">Mã ISBN</label>
+                                <input type="text" th:field="*{isbn}" class="form-control font-mono"
+                                       placeholder="VD: 978-604-1-12345-6">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="publishDate">Ngày xuất bản</label>
+                                <input type="date" th:field="*{publishDate}" class="form-control">
+                            </div>
+
+                            <div class="col-sm-6 col-md-3">
+                                <label class="form-label" for="totalCopies">
+                                    Tổng số lượng <span class="required-mark" aria-hidden="true">*</span>
+                                </label>
+                                <input type="number" th:field="*{totalCopies}" class="form-control tabular-nums" min="0" required>
+                            </div>
+
+                            <div class="col-sm-6 col-md-3">
+                                <label class="form-label" for="availableCopies">
+                                    Số lượng còn lại <span class="required-mark" aria-hidden="true">*</span>
+                                </label>
+                                <input type="number" th:field="*{availableCopies}" class="form-control tabular-nums" min="0" required
+                                       th:readonly="${book.id != null}">
+                                <div class="form-text" th:if="${book.id != null}">Tự động tính theo tồn kho.</div>
+                            </div>
+
+                            <div class="col-sm-6 col-md-3">
+                                <label class="form-label" for="borrowFee">
+                                    Phí mượn / cuốn (VND) <span class="required-mark" aria-hidden="true">*</span>
+                                </label>
+                                <input type="number" th:field="*{borrowFee}" class="form-control tabular-nums" min="0" step="1000" required>
+                            </div>
+
+                            <div class="col-sm-6 col-md-3">
+                                <label class="form-label" for="price">Giá bìa (VND)</label>
+                                <input type="number" th:field="*{price}" class="form-control tabular-nums" min="0" step="1000">
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="categorySelect">Thể loại</label>
+                                <select id="categorySelect" name="categoryId" class="form-select">
+                                    <option value="">-- Chọn thể loại --</option>
+                                    <option th:each="cat : ${categories}"
+                                            th:value="${cat.id}"
+                                            th:text="${cat.name}"
+                                            th:selected="${book.category != null and book.category.id == cat.id}">
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="status">Trạng thái phục vụ</label>
+                                <select th:field="*{status}" class="form-select">
+                                    <option value="AVAILABLE">Đang phục vụ (tự cập nhật theo số lượng)</option>
+                                    <option value="OUT_OF_STOCK">Hết sách (tự cập nhật theo số lượng)</option>
+                                    <option value="DISCONTINUED">Ngừng phục vụ</option>
+                                </select>
+                            </div>
+
+                            <!-- R2 COVER UPLOAD DROPZONE -->
+                            <div class="col-12">
+                                <span class="form-label d-block">Ảnh bìa sách</span>
+                                <div class="cover-dropzone" id="coverDropZone">
+                                    <div class="d-flex flex-column flex-sm-row align-items-center gap-3">
+                                        <div class="cover-preview-box">
+                                            <img id="coverPreviewImg"
+                                                 th:src="${book.coverImage != null and !#strings.isEmpty(book.coverImage)} ? (${#strings.startsWith(book.coverImage, '/images/')} ? @{${book.coverImage}} : ${book.coverImage}) : ''"
+                                                 th:style="${book.coverImage != null and !#strings.isEmpty(book.coverImage)} ? 'width:100%;height:100%;object-fit:cover;' : 'width:100%;height:100%;object-fit:cover;display:none;'"
+                                                 alt="Xem trước ảnh bìa">
+                                            <div id="coverPreviewPlaceholder"
+                                                 class="text-center px-2" style="color:var(--color-text-muted)"
+                                                 th:style="${book.coverImage != null and !#strings.isEmpty(book.coverImage)} ? 'display:none;' : ''">
+                                                <svg class="ui-icon ui-icon-lg mb-1 d-block mx-auto" aria-hidden="true"><use href="#icon-image"/></svg>
+                                                <small style="font-size:0.75rem">Chưa có ảnh</small>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex-grow-1 w-100">
+                                            <label for="coverImageFile" class="form-label mb-1 d-inline-flex align-items-center gap-1">
+                                                <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-upload"/></svg>
+                                                <span>Tải ảnh lên từ thiết bị (Cloudflare R2)</span>
+                                            </label>
+                                            <input type="file"
+                                                   name="coverImageFile"
+                                                   id="coverImageFile"
+                                                   class="form-control"
+                                                   accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml">
+                                            <div class="form-text">
+                                                Hỗ trợ JPG, PNG, WEBP, GIF, SVG (tối đa 10MB). Có thể chọn tệp hoặc kéo thả trực tiếp vào khung này.
+                                            </div>
+
+                                            <div id="selectedCoverInfo" class="mt-2 d-none align-items-center gap-2 flex-wrap">
+                                                <span class="status-badge status-badge-primary">
+                                                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-image"/></svg>
+                                                    <span id="selectedCoverName"></span>
+                                                </span>
+                                                <button type="button" id="clearSelectedCoverBtn" class="btn btn-sm btn-outline-secondary">
+                                                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-x"/></svg>
+                                                    <span>Bỏ chọn</span>
+                                                </button>
+                                            </div>
+
+                                            <div class="form-check mt-2"
+                                                 th:if="${book.coverImage != null and !#strings.isEmpty(book.coverImage)}">
+                                                <input class="form-check-input" type="checkbox" name="removeCoverImage"
+                                                       value="true" id="removeCoverImage">
+                                                <label class="form-check-label small fw-semibold" style="color:var(--color-danger-text)"
+                                                       for="removeCoverImage">
+                                                    Xóa ảnh bìa hiện tại
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label" for="description">Mô tả nội dung</label>
+                                <textarea th:field="*{description}" class="form-control" rows="4" maxlength="255"
+                                          placeholder="Tóm tắt ngắn gọn nội dung sách (tối đa 255 ký tự)..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-top d-flex gap-2 flex-wrap">
+                            <button type="submit" class="btn btn-primary">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-save"/></svg>
+                                <span>Lưu thông tin sách</span>
+                            </button>
+                            <a th:href="@{/admin/books}" class="btn btn-outline-secondary">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+                                <span>Quay lại</span>
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+<script>
+    (function () {
+        const fileInput = document.getElementById('coverImageFile');
+        const previewImg = document.getElementById('coverPreviewImg');
+        const placeholder = document.getElementById('coverPreviewPlaceholder');
+        const existingInput = document.getElementById('existingCoverInput');
+        const removeCheck = document.getElementById('removeCoverImage');
+        const selectedInfo = document.getElementById('selectedCoverInfo');
+        const selectedName = document.getElementById('selectedCoverName');
+        const clearBtn = document.getElementById('clearSelectedCoverBtn');
+        const dropZone = document.getElementById('coverDropZone');
+        const initialSrc = previewImg ? (previewImg.getAttribute('src') || '') : (existingInput ? existingInput.value : '');
+        let objectUrl = null;
+
+        function revokePreviewUrl() {
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+            }
+        }
+
+        function showImage(src) {
+            if (src) {
+                previewImg.src = src;
+                previewImg.style.display = '';
+                placeholder.style.display = 'none';
+            } else {
+                previewImg.removeAttribute('src');
+                previewImg.style.display = 'none';
+                placeholder.style.display = '';
+            }
+        }
+
+        function updatePreview() {
+            revokePreviewUrl();
+            const file = fileInput.files && fileInput.files[0];
+            if (file) {
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('Kích thước ảnh không được vượt quá 10MB!');
+                    fileInput.value = '';
+                    updatePreview();
+                    return;
+                }
+                objectUrl = URL.createObjectURL(file);
+                showImage(objectUrl);
+                const sizeKb = (file.size / 1024).toFixed(1);
+                selectedName.textContent = file.name + ' (' + sizeKb + ' KB)';
+                selectedInfo.classList.remove('d-none');
+                selectedInfo.classList.add('d-flex');
+                if (removeCheck) {
+                    removeCheck.checked = false;
+                }
+            } else {
+                selectedInfo.classList.add('d-none');
+                selectedInfo.classList.remove('d-flex');
+                if (removeCheck && removeCheck.checked) {
+                    showImage('');
+                } else {
+                    showImage(initialSrc);
+                }
+            }
+        }
+
+        if (fileInput) {
+            fileInput.addEventListener('change', updatePreview);
+        }
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                fileInput.value = '';
+                updatePreview();
+            });
+        }
+        if (removeCheck) {
+            removeCheck.addEventListener('change', function () {
+                if (removeCheck.checked && fileInput) {
+                    fileInput.value = '';
+                }
+                updatePreview();
+            });
+        }
+        if (dropZone && fileInput) {
+            ['dragenter', 'dragover'].forEach(function (evt) {
+                dropZone.addEventListener(evt, function (e) {
+                    e.preventDefault();
+                    dropZone.classList.add('is-dragover');
+                });
+            });
+            ['dragleave', 'drop'].forEach(function (evt) {
+                dropZone.addEventListener(evt, function (e) {
+                    e.preventDefault();
+                    dropZone.classList.remove('is-dragover');
+                });
+            });
+            dropZone.addEventListener('drop', function (e) {
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    fileInput.files = e.dataTransfer.files;
+                    updatePreview();
+                }
+            });
+        }
+    })();
+</script>
+<script th:inline="javascript">
+(function () {
+    const existing = /*[[${book.id != null}]]*/ false;
+    if (!existing) return;
+    const total = document.getElementById('totalCopies'), available = document.getElementById('availableCopies');
+    const circulating = Number(total.value) - Number(available.value);
+    total.min = String(circulating);
+    total.addEventListener('input', function () {
+        available.value = String(Math.max(0, Number(total.value) - circulating));
+    });
+})();
+</script>
+</body>
+</html>

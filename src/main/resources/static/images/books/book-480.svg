@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#72320e"/><stop offset="1" stop-color="#e8960a"/></linearGradient></defs>
+<rect width="300" height="450" fill="url(#g)"/>
+<circle cx="275" cy="159" r="76" fill="#ffffff" fill-opacity="0.07"/><circle cx="66" cy="234" r="83" fill="#ffffff" fill-opacity="0.06"/><circle cx="8" cy="81" r="23" fill="#ffffff" fill-opacity="0.09"/><circle cx="253" cy="65" r="38" fill="#ffffff" fill-opacity="0.10"/><circle cx="193" cy="160" r="62" fill="#ffffff" fill-opacity="0.12"/><circle cx="265" cy="253" r="29" fill="#ffffff" fill-opacity="0.08"/>
+<rect x="0" y="0" width="10" height="450" fill="#000000" opacity="0.18"/>
+<text x="150" y="58" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#ffffff" fill-opacity="0.85">KINH TẾ - QUẢN TRỊ</text>
+<line x1="110" y1="72" x2="190" y2="72" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5"/>
+<text text-anchor="middle" font-family="'Times New Roman', 'Noto Serif', 'DejaVu Serif', serif" font-weight="bold" font-size="30" fill="#ffffff"><tspan x="150" y="158.8">Những vấn đề</tspan><tspan x="150" y="196.2">cơ bản của</tspan><tspan x="150" y="233.8">quản trị nhân</tspan><tspan x="150" y="271.2">sự</tspan></text>
+<text x="150" y="315.2" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-style="italic" fill="#ffffff" fill-opacity="0.9">GS.TS. Trần Phương Lan</text>
+<text x="150" y="420" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.75">NXB Giáo dục Việt Nam</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#065540"/><stop offset="1" stop-color="#11cb8d"/></linearGradient></defs>
+<rect width="300" height="450" fill="url(#g)"/>
+<circle cx="58" cy="109" r="52" fill="#ffffff" fill-opacity="0.12"/><circle cx="180" cy="266" r="28" fill="#ffffff" fill-opacity="0.13"/><circle cx="130" cy="234" r="86" fill="#ffffff" fill-opacity="0.06"/><circle cx="169" cy="343" r="22" fill="#ffffff" fill-opacity="0.09"/><circle cx="6" cy="27" r="38" fill="#ffffff" fill-opacity="0.07"/><circle cx="171" cy="29" r="34" fill="#ffffff" fill-opacity="0.06"/>
+<rect x="0" y="0" width="10" height="450" fill="#000000" opacity="0.18"/>
+<text x="150" y="58" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#ffffff" fill-opacity="0.85">CÔNG NGHỆ THÔNG TIN</text>
+<line x1="110" y1="72" x2="190" y2="72" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5"/>
+<text text-anchor="middle" font-family="'Times New Roman', 'Noto Serif', 'DejaVu Serif', serif" font-weight="bold" font-size="30" fill="#ffffff"><tspan x="150" y="196.2">Lập trình C++</tspan><tspan x="150" y="233.8">nâng cao</tspan></text>
+<text x="150" y="277.8" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-style="italic" fill="#ffffff" fill-opacity="0.9">Mai Hữu Phúc</text>
+<text x="150" y="420" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.75">First News</text>
+</svg>

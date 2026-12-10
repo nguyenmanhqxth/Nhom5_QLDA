@@ -1,11 +1,198 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments/layout :: head('Quản lý sách')}"></head>
-<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="container py-4">
-<h1 class="h3 mb-4">Quản lý sách</h1><div th:replace="~{fragments/layout :: messages}"></div>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý sách - Thư Viện Tri Thức Việt</title>
+    <th:block th:replace="~{fragments/head :: commonAssets}"></th:block>
+    <link th:href="@{/css/admin.css}" rel="stylesheet">
+</head>
+<body>
+<div class="wrapper">
+    <th:block th:replace="~{fragments/admin-layout :: sidebar('books')}"></th:block>
 
-<div class="d-flex gap-3 mb-3"><a class="btn btn-primary" th:href="@{/admin/books/new}">Thêm sách</a><form method="get" class="d-flex gap-2"><input name="search" class="form-control" placeholder="Tên sách" th:value="${search}"><button class="btn btn-outline-primary">Tìm</button></form></div>
-<div class="table-responsive card"><table class="table"><thead><tr><th>Tên sách</th><th>Tác giả</th><th>Thể loại</th><th>Tổng / Còn</th><th>Thao tác</th></tr></thead><tbody><tr th:each="b : ${books}">
-<td th:text="${b.title}"></td><td th:text="${b.author}"></td><td th:text="${b.category != null ? b.category.name : '—'}"></td><td th:text="${b.totalCopies + ' / ' + b.availableCopies}"></td>
-<td><a class="btn btn-sm btn-outline-primary" th:href="@{/admin/books/edit/{id}(id=${b.id})}">Sửa</a> <form class="d-inline" th:action="@{/admin/books/delete/{id}(id=${b.id})}" method="post" onsubmit="return confirm('Xóa sách?')"><button class="btn btn-sm btn-outline-danger">Xóa</button></form></td></tr></tbody></table></div>
-</main></body></html>
+    <div id="content">
+        <header th:replace="~{fragments/admin-layout :: topbar('Quản lý kho sách', null)}"></header>
+
+        <main id="main-content" class="admin-main" tabindex="-1">
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-4" role="status">
+                <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+                <div class="alert-content" th:text="${success}"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                <svg class="ui-icon ui-icon-sm mt-1" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+                <div class="alert-content" th:text="${error}"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
+            </div>
+
+            <!-- FILTER & CREATE TOOLBAR -->
+            <section class="toolbar-card" aria-label="Tìm kiếm và thêm sách">
+                <div class="row g-3 align-items-center justify-content-between">
+                    <div class="col-12 col-xl-8">
+                        <form th:action="@{/admin/books}" method="get" class="d-flex gap-2 flex-wrap">
+                            <div class="input-icon-wrap flex-grow-1" style="max-width:340px">
+                                <label for="adminBookSearch" class="sr-only">Tìm kiếm sách</label>
+                                <span class="input-leading-icon" aria-hidden="true">
+                                    <svg class="ui-icon ui-icon-sm"><use href="#icon-search"/></svg>
+                                </span>
+                                <input type="search" id="adminBookSearch" name="search"
+                                       class="form-control has-leading-icon"
+                                       placeholder="Tên sách, tác giả, ISBN..."
+                                       th:value="${search}">
+                            </div>
+
+                            <div style="min-width:200px">
+                                <label for="adminBookCategory" class="sr-only">Lọc theo thể loại</label>
+                                <select id="adminBookCategory" name="categoryId" class="form-select">
+                                    <option value="">Tất cả thể loại</option>
+                                    <option th:each="cat : ${categories}"
+                                            th:value="${cat.id}"
+                                            th:text="${cat.name}"
+                                            th:selected="${selectedCategory == cat.id}"></option>
+                                </select>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-search"/></svg>
+                                <span>Tìm</span>
+                            </button>
+                            <a th:href="@{/admin/books}" class="btn btn-outline-secondary">
+                                <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-refresh"/></svg>
+                                <span>Đặt lại</span>
+                            </a>
+                        </form>
+                    </div>
+                    <div class="col-12 col-xl-4 text-xl-end">
+                        <a th:href="@{/admin/books/new}" class="btn btn-success">
+                            <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-plus"/></svg>
+                            <span>Thêm sách mới</span>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BOOKS DATA TABLE -->
+            <section class="card overflow-hidden" aria-labelledby="booksTableHeading">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h2 id="booksTableHeading" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                        <svg class="ui-icon ui-icon-sm" style="color:var(--color-primary)" aria-hidden="true"><use href="#icon-book"/></svg>
+                        <span>Danh mục đầu sách</span>
+                        <span class="status-badge status-badge-primary tabular-nums"
+                              th:text="${pagination.page.totalElements}"></span>
+                    </h2>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Ảnh bìa</th>
+                                    <th>Tên sách &amp; ISBN</th>
+                                    <th>Tác giả</th>
+                                    <th>Thể loại</th>
+                                    <th>Phí mượn</th>
+                                    <th>Tổng SL</th>
+                                    <th>Còn lại</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="book, i : ${books}">
+                                    <td th:text="${pagination.page.pageable.offset + i.count}"></td>
+                                    <td>
+                                        <img th:if="${book.coverImage != null and !#strings.isEmpty(book.coverImage)}"
+                                             th:src="${#strings.startsWith(book.coverImage, '/images/')} ? @{${book.coverImage}} : ${book.coverImage}"
+                                             th:alt="'Bìa sách ' + ${book.title}"
+                                             loading="lazy"
+                                             width="44" height="60"
+                                             class="admin-book-thumb">
+                                        <div th:if="${book.coverImage == null or #strings.isEmpty(book.coverImage)}"
+                                             class="admin-book-thumb-placeholder" aria-hidden="true">
+                                            <svg class="ui-icon ui-icon-sm"><use href="#icon-book"/></svg>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a th:href="@{/books/detail/{id}(id=${book.id})}"
+                                           class="text-decoration-none fw-bold" style="color:var(--color-text)"
+                                           th:text="${book.title}"></a>
+                                        <small th:if="${book.isbn != null and !#strings.isEmpty(book.isbn)}"
+                                               class="d-block font-mono mt-1" style="color:var(--color-text-muted)"
+                                               th:text="${book.isbn}"></small>
+                                    </td>
+                                    <td th:text="${book.author ?: '—'}"></td>
+                                    <td>
+                                        <span class="status-badge status-badge-info" th:if="${book.category != null}"
+                                              th:text="${book.category.name}"></span>
+                                        <span class="small" style="color:var(--color-text-muted)"
+                                              th:if="${book.category == null}">—</span>
+                                    </td>
+                                    <td class="tabular-nums fw-semibold"
+                                        th:text="${#numbers.formatDecimal(book.borrowFee != null ? book.borrowFee : 0, 0, 'COMMA', 0, 'POINT') + 'đ'}"></td>
+                                    <td class="tabular-nums fw-semibold" th:text="${book.totalCopies}"></td>
+                                    <td class="tabular-nums fw-bold"
+                                        th:style="${book.availableCopies > 0} ? 'color:var(--color-success-text)' : 'color:var(--color-danger-text)'"
+                                        th:text="${book.availableCopies}"></td>
+                                    <td>
+                                        <span th:switch="${book.status?.name()}">
+                                            <span th:case="'AVAILABLE'" class="status-badge status-badge-success">
+                                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-check"/></svg>
+                                                <span>Có sẵn</span>
+                                            </span>
+                                            <span th:case="'OUT_OF_STOCK'" class="status-badge status-badge-warning">
+                                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-alert-circle"/></svg>
+                                                <span>Hết sách</span>
+                                            </span>
+                                            <span th:case="'DISCONTINUED'" class="status-badge status-badge-neutral">
+                                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-ban"/></svg>
+                                                <span>Ngừng phục vụ</span>
+                                            </span>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            <a th:href="@{/admin/books/edit/{id}(id=${book.id})}"
+                                               class="btn btn-sm btn-outline-primary"
+                                               th:attr="aria-label='Sửa sách ' + ${book.title}" title="Chỉnh sửa">
+                                                <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-edit"/></svg>
+                                                <span>Sửa</span>
+                                            </a>
+                                            <form th:action="@{/admin/books/delete/{id}(id=${book.id})}"
+                                                  method="post" class="m-0"
+                                                  onsubmit="return confirm('Xóa sách này? Không thể hoàn tác!')">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        th:attr="aria-label='Xóa sách ' + ${book.title}" title="Xóa sách">
+                                                    <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-trash"/></svg>
+                                                    <span>Xóa</span>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(books)}">
+                                    <td colspan="10">
+                                        <div class="empty-state">
+                                            <div class="empty-state-icon" aria-hidden="true">
+                                                <svg class="ui-icon ui-icon-lg"><use href="#icon-book"/></svg>
+                                            </div>
+                                            <p class="fw-semibold mb-0 mx-auto">Không tìm thấy đầu sách nào</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{fragments/pagination :: controls}"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#851e1e"/><stop offset="1" stop-color="#e72727"/></linearGradient></defs>
+<rect width="300" height="450" fill="url(#g)"/>
+<path d="M0 340 Q 75 310 150 340 T 300 340" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="3"/><path d="M0 362 Q 75 332 150 362 T 300 362" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="3"/><path d="M0 384 Q 75 354 150 384 T 300 384" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="3"/><path d="M0 406 Q 75 376 150 406 T 300 406" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="3"/><path d="M0 428 Q 75 398 150 428 T 300 428" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="3"/>
+<rect x="0" y="0" width="10" height="450" fill="#000000" opacity="0.18"/>
+<text x="150" y="58" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#ffffff" fill-opacity="0.85">VĂN HỌC VIỆT NAM</text>
+<line x1="110" y1="72" x2="190" y2="72" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5"/>
+<text text-anchor="middle" font-family="'Times New Roman', 'Noto Serif', 'DejaVu Serif', serif" font-weight="bold" font-size="30" fill="#ffffff"><tspan x="150" y="196.2">Đất rừng</tspan><tspan x="150" y="233.8">phương Nam</tspan></text>
+<text x="150" y="277.8" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-style="italic" fill="#ffffff" fill-opacity="0.9">Đoàn Giỏi</text>
+<text x="150" y="420" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.75">NXB Văn học</text>
+</svg>

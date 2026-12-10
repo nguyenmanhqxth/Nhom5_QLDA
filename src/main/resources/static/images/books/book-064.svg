@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#922121"/><stop offset="1" stop-color="#fc2b2b"/></linearGradient></defs>
+<rect width="300" height="450" fill="url(#g)"/>
+<circle cx="110" cy="423" r="89" fill="#ffffff" fill-opacity="0.11"/><circle cx="66" cy="203" r="80" fill="#ffffff" fill-opacity="0.13"/><circle cx="262" cy="53" r="34" fill="#ffffff" fill-opacity="0.14"/><circle cx="89" cy="404" r="29" fill="#ffffff" fill-opacity="0.07"/><circle cx="67" cy="399" r="56" fill="#ffffff" fill-opacity="0.06"/><circle cx="157" cy="25" r="78" fill="#ffffff" fill-opacity="0.08"/>
+<rect x="0" y="0" width="10" height="450" fill="#000000" opacity="0.18"/>
+<text x="150" y="58" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#ffffff" fill-opacity="0.85">VĂN HỌC VIỆT NAM</text>
+<line x1="110" y1="72" x2="190" y2="72" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5"/>
+<text text-anchor="middle" font-family="'Times New Roman', 'Noto Serif', 'DejaVu Serif', serif" font-weight="bold" font-size="30" fill="#ffffff"><tspan x="150" y="215.0">Điêu tàn</tspan></text>
+<text x="150" y="259.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-style="italic" fill="#ffffff" fill-opacity="0.9">Chế Lan Viên</text>
+<text x="150" y="420" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.75">NXB Trẻ</text>
+</svg>

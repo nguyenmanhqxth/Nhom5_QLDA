@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e5884"/><stop offset="1" stop-color="#10c6ff"/></linearGradient></defs>
+<rect width="300" height="450" fill="url(#g)"/>
+<circle cx="186" cy="291" r="42" fill="#ffffff" fill-opacity="0.13"/><circle cx="215" cy="129" r="87" fill="#ffffff" fill-opacity="0.08"/><circle cx="115" cy="212" r="79" fill="#ffffff" fill-opacity="0.12"/><circle cx="252" cy="365" r="38" fill="#ffffff" fill-opacity="0.13"/><circle cx="249" cy="294" r="39" fill="#ffffff" fill-opacity="0.09"/><circle cx="33" cy="234" r="71" fill="#ffffff" fill-opacity="0.11"/>
+<rect x="0" y="0" width="10" height="450" fill="#000000" opacity="0.18"/>
+<text x="150" y="58" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#ffffff" fill-opacity="0.85">KHOA HỌC TỰ NHIÊN</text>
+<line x1="110" y1="72" x2="190" y2="72" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5"/>
+<text text-anchor="middle" font-family="'Times New Roman', 'Noto Serif', 'DejaVu Serif', serif" font-weight="bold" font-size="30" fill="#ffffff"><tspan x="150" y="196.2">Hóa học hữu cơ</tspan><tspan x="150" y="233.8">nâng cao</tspan></text>
+<text x="150" y="277.8" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-style="italic" fill="#ffffff" fill-opacity="0.9">Hà Thị Hạnh</text>
+<text x="150" y="420" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.75">First News</text>
+</svg>

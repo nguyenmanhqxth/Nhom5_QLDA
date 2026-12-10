@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a3e5d"/><stop offset="1" stop-color="#0b8cc6"/></linearGradient></defs>
+<rect width="300" height="450" fill="url(#g)"/>
+<circle cx="216" cy="320" r="32" fill="#ffffff" fill-opacity="0.10"/><circle cx="220" cy="342" r="76" fill="#ffffff" fill-opacity="0.08"/><circle cx="258" cy="196" r="49" fill="#ffffff" fill-opacity="0.10"/><circle cx="217" cy="15" r="27" fill="#ffffff" fill-opacity="0.07"/><circle cx="62" cy="177" r="21" fill="#ffffff" fill-opacity="0.10"/><circle cx="48" cy="399" r="31" fill="#ffffff" fill-opacity="0.08"/>
+<rect x="0" y="0" width="10" height="450" fill="#000000" opacity="0.18"/>
+<text x="150" y="58" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#ffffff" fill-opacity="0.85">KHOA HỌC TỰ NHIÊN</text>
+<line x1="110" y1="72" x2="190" y2="72" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5"/>
+<text text-anchor="middle" font-family="'Times New Roman', 'Noto Serif', 'DejaVu Serif', serif" font-weight="bold" font-size="30" fill="#ffffff"><tspan x="150" y="196.2">Giáo trình xác</tspan><tspan x="150" y="233.8">suất thống kê</tspan></text>
+<text x="150" y="277.8" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-style="italic" fill="#ffffff" fill-opacity="0.9">GS.TS. Đoàn Khánh My</text>
+<text x="150" y="420" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.75">NXB Thế Giới</text>
+</svg>

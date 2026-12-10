@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" width="300" height="450">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#213f97"/><stop offset="1" stop-color="#408fff"/></linearGradient></defs>
+<rect width="300" height="450" fill="url(#g)"/>
+<circle cx="120" cy="276" r="65" fill="#ffffff" fill-opacity="0.13"/><circle cx="39" cy="129" r="68" fill="#ffffff" fill-opacity="0.11"/><circle cx="192" cy="30" r="27" fill="#ffffff" fill-opacity="0.10"/><circle cx="160" cy="99" r="88" fill="#ffffff" fill-opacity="0.13"/><circle cx="150" cy="366" r="64" fill="#ffffff" fill-opacity="0.14"/><circle cx="34" cy="334" r="43" fill="#ffffff" fill-opacity="0.06"/>
+<rect x="0" y="0" width="10" height="450" fill="#000000" opacity="0.18"/>
+<text x="150" y="58" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" letter-spacing="2" fill="#ffffff" fill-opacity="0.85">VĂN HỌC NƯỚC NGOÀI</text>
+<line x1="110" y1="72" x2="190" y2="72" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5"/>
+<text text-anchor="middle" font-family="'Times New Roman', 'Noto Serif', 'DejaVu Serif', serif" font-weight="bold" font-size="30" fill="#ffffff"><tspan x="150" y="215.0">Người đua diều</tspan></text>
+<text x="150" y="259.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-style="italic" fill="#ffffff" fill-opacity="0.9">Khaled Hosseini</text>
+<text x="150" y="420" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.75">NXB Hội Nhà văn</text>
+</svg>

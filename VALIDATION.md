@@ -1,28 +1,20 @@
-# Xác minh bản ERD mới — 02/12/2026
+# Xác minh chuyển mã nguồn — 10/12/2026
 
-## Đã kiểm tra
+## Kết quả
 
-- Migration Flyway tạo schema mới trên MySQL và Hibernate validate thành công.
-- 29 test đạt trên MySQL: 24 test tích hợp, 4 test đồng thời và 1 test khởi động.
-- Build sạch `clean package` với 29 test H2 đạt, tạo được JAR chạy độc lập.
-- Phiếu hai đầu sách với số lượng 2 và 1, tổng phí tính theo số lượng và đơn giá snapshot.
-- Giao/trả cập nhật tất cả dòng và số cuốn đang mượn, thao tác lặp bị chặn.
-- Phạt theo ngày trễ, trả đúng hạn không phạt, gia hạn một lần, cảnh báo mốc 3 ngày.
-- Chặn yêu cầu trùng, vượt giới hạn thẻ, tồn không đủ, độc giả quá hạn, sai trạng thái và sai chủ sở hữu.
-- Đăng ký, đăng nhập, đăng xuất, CSRF, phân quyền, khóa tài khoản và phiên đang hoạt động.
-- Cập nhật hồ sơ/thẻ, CRUD thể loại, sửa tồn kho giữ số cuốn đang mượn, giữ lịch sử sách.
-- Render các màn hình Thymeleaf với phiếu nhiều sách, gồm thống kê và phiếu in.
-- Lọc thống kê theo ngày tạo phiếu, phí và số cuốn đã giao.
-- Hai luồng cùng gửi yêu cầu cho một sách: chỉ một yêu cầu thành công.
-- Hai luồng cùng giao hoặc cùng trả một phiếu: cập nhật tồn đúng một lần.
-- Hai độc giả cùng nhận cuốn cuối: chỉ một phiếu được giao, không âm tồn.
+- Nguồn: working tree `library-management-system`, commit nền `caff492`; giữ thay đổi chưa commit trong `application.properties`.
+- Đích: gốc repo `Nhom5_QLDA`, nhánh `full-erd`; giữ lịch sử và remote của repo chính.
+- Đồng bộ 574 file hiện có từ dự án nguồn, loại 24 file cũ không còn trong nguồn; không mang `.git` của repo con vào cây Git của repo chính.
+- Giữ tên Maven `quanlythuvien_nhom5` và quy tắc bỏ qua cấu hình riêng; cập nhật README cho đúng code thực tế.
+- Tham chiếu 14 User Story trong `Nhóm 5_ KH _QLDA.xlsx`; giữ nguyên workbook, không tự đánh dấu hoàn thành hoặc nghiệm thu.
+- Chạy `mvn -B clean verify` tại gốc repo bằng Java 17.0.16: **BUILD SUCCESS**.
+- 7 test đạt, 0 lỗi, 0 thất bại, 0 bỏ qua: `Us14AcceptanceTest` (4), `CacheBustingIntegrationTest` (3).
+- Tạo được `target/quanlythuvien_nhom5-0.0.1-SNAPSHOT.jar`.
 
-## Phạm vi kiểm tra
+## Phạm vi và giới hạn
 
-Các test dùng H2 mặc định hoặc database MySQL riêng khi bật profile mysql-test.
-Kiểm tra render dùng MockMvc và Thymeleaf, chưa phải tự động hóa trình duyệt.
-Chưa kiểm tra tải lớn, hiển thị thực tế trên từng điện thoại hoặc khả năng truy cập CDN ở môi trường triển khai.
-Chưa chuyển dữ liệu thật từ mô hình một phiếu–một sách; các database cũ được giữ nguyên.
+Các test dùng Spring Boot, MockMvc và H2; kiểm tra luồng tài khoản, tra cứu/quản lý sách và độc giả, mượn/giao/gia hạn/trả, cảnh báo, phân quyền, thống kê và URL tài nguyên tĩnh theo content hash. Đây là bộ test của bản nguồn được chuyển sang, không phải bộ 29 test của bản ERD cũ.
 
-Nhóm cần nghiệm thu quy tắc xử lý toàn phiếu, đơn giá mẫu, phạt toàn phiếu và diễn giải số lượng của US-11/12.
-Không tự đánh dấu Done hoặc sửa kế hoạch/báo cáo của nhóm.
+Chưa kiểm tra trình duyệt thực, tải ảnh R2 với tài khoản thật, tải lớn, hoặc chuyển đổi schema/dữ liệu MySQL cũ. Mô hình code hiện tại là một sách/phiếu. Bộ chuyển đổi MySQL trong `DataInitializer` chỉ chọn dòng chi tiết đầu tiên và xóa bảng `borrow_details`; cần sao lưu, rà soát dữ liệu trước khi chạy với database nhiều sách/phiếu cũ. Lần xác minh này không khởi động ứng dụng với MySQL và không sửa dữ liệu MySQL.
+
+Toàn bộ repo con trước khi xóa được lưu trong `.git/codex-backups/library-migration-20261210/library-management-system.zip`, gồm lịch sử Git và working tree. Bản sao lưu nằm ngoài nội dung commit.

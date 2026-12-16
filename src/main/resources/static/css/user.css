@@ -842,6 +842,10 @@
     box-shadow: var(--shadow-xs);
 }
 
+.borrow-receipt-code {
+    overflow-wrap: anywhere;
+}
+
 .profile-avatar-frame {
     width: 120px;
     height: 120px;

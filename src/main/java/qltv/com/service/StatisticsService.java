@@ -3,8 +3,10 @@ package qltv.com.service;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import qltv.com.entity.BorrowRecord;
 import qltv.com.repository.BookRepository;
 import qltv.com.repository.BorrowRecordRepository;
+import qltv.com.repository.CategoryRepository;
 import qltv.com.repository.ReaderRepository;
 
 import java.time.LocalDate;
@@ -19,18 +21,25 @@ public class StatisticsService {
     public record MonthlyActivityRow(String month, long deliveredCount, long returnedCount) {}
 
     private final BookRepository books;
+    private final CategoryRepository categoriesRepository;
     private final ReaderRepository readers;
     private final BorrowRecordRepository records;
 
     public StatisticsService(BookRepository books,
+                             CategoryRepository categoriesRepository,
                              ReaderRepository readers,
                              BorrowRecordRepository records) {
         this.books = books;
+        this.categoriesRepository = categoriesRepository;
         this.readers = readers;
         this.records = records;
     }
 
     public Map<String, Object> summarize(LocalDate from, LocalDate to) {
+        return summarize(from, to, null);
+    }
+
+    public Map<String, Object> summarize(LocalDate from, LocalDate to, BorrowRecord.BorrowStatus status) {
         if (from != null && to != null && from.isAfter(to)) {
             throw new IllegalArgumentException("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
         }
@@ -49,10 +58,9 @@ public class StatisticsService {
 
         records.countStatusesInPeriod(start, until)
             .forEach(x -> statuses.put(x.getStatus().name(), x.getTotal()));
-        books.countByCategoryName()
+        categoriesRepository.countBooksByCategory()
             .forEach(x -> categories.put(x.getName(), x.getTotal()));
-        books.countByStockStatus()
-            .forEach(x -> stock.put(x.getStatus() == null ? "UNKNOWN" : x.getStatus().name(), x.getTotal()));
+        books.countByStockLevel().forEach(x -> stock.put(x.getStatus(), x.getTotal()));
         records.countDeliveredMonthsInPeriod(from, to)
             .forEach(x -> deliveredByMonth.put(String.format("%04d-%02d", x.getYear(), x.getMonth()), x.getTotal()));
         records.countReturnedMonthsInPeriod(from, to)
@@ -78,7 +86,13 @@ public class StatisticsService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("totalBooks", books.count());
         result.put("totalReaders", readers.count());
-        result.put("totalBorrows", records.countInPeriod(start, until));
+        long statusCount = status == null ? records.countInPeriod(start, until)
+            : statuses.getOrDefault(status.name(), 0L);
+        if (status != null) {
+            statuses.clear();
+            statuses.put(status.name(), statusCount);
+        }
+        result.put("totalBorrows", statusCount);
         result.put("totalDeliveredBorrows", records.countDeliveredInPeriod(from, to));
         result.put("totalReturnedBorrows", records.countReturnedInPeriod(from, to));
         result.put("totalBorrowFeeRevenue", records.sumCollectedBorrowFeesInPeriod(from, to));
@@ -97,7 +111,8 @@ public class StatisticsService {
             Map.entry("AVAILABLE", "Có sẵn"),
             Map.entry("OUT_OF_STOCK", "Hết sách"),
             Map.entry("DISCONTINUED", "Ngừng phục vụ"),
-            Map.entry("UNKNOWN", "Chưa xác định")
+            Map.entry("UNKNOWN", "Chưa xác định"),
+            Map.entry("ONE_COPY_LEFT", "Còn 1 bản")
         ));
         return result;
     }

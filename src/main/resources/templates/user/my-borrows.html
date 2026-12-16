@@ -94,7 +94,7 @@
                         <tr th:each="borrow, i : ${borrows}">
                             <td th:text="${pagination.page.pageable.offset + i.count}"></td>
                             <td>
-                                <span class="font-mono small fw-bold" th:text="${borrow.receiptCode ?: '—'}"></span>
+                                <span class="font-mono small fw-bold borrow-receipt-code" th:text="${borrow.receiptCode ?: '—'}"></span>
                             </td>
                             <td style="min-width:220px">
                                 <a th:href="@{/books/detail/{id}(id=${borrow.book.id})}"

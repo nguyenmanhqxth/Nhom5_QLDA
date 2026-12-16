@@ -29,6 +29,17 @@
                             <label class="form-label" for="to">Đến ngày</label>
                             <input id="to" name="to" type="date" th:value="${to}" class="form-control">
                         </div>
+                        <div>
+                            <label class="form-label" for="status">Trạng thái phiếu</label>
+                            <select id="status" name="status" class="form-select">
+                                <option value="" th:selected="${selectedStatus == null}">Tất cả trạng thái</option>
+                                <option value="PENDING" th:selected="${selectedStatus != null and selectedStatus.name() == 'PENDING'}">Chờ duyệt</option>
+                                <option value="CONFIRMED" th:selected="${selectedStatus != null and selectedStatus.name() == 'CONFIRMED'}">Chờ giao sách</option>
+                                <option value="BORROWED" th:selected="${selectedStatus != null and selectedStatus.name() == 'BORROWED'}">Đang mượn</option>
+                                <option value="RETURNED" th:selected="${selectedStatus != null and selectedStatus.name() == 'RETURNED'}">Đã trả</option>
+                                <option value="REJECTED" th:selected="${selectedStatus != null and selectedStatus.name() == 'REJECTED'}">Từ chối</option>
+                            </select>
+                        </div>
                         <button type="submit" class="btn btn-primary">
                             <svg class="ui-icon ui-icon-sm" aria-hidden="true"><use href="#icon-sliders"/></svg>
                             <span>Áp dụng khoảng ngày</span>
@@ -41,6 +52,7 @@
                     <p class="form-text mb-0 mt-2">
                         Kho sách phản ánh tồn kho hiện tại. Thống kê hoạt động mượn–trả lọc theo mốc thời gian thực tế: phiếu đăng ký theo ngày tạo, lượt giao &amp; phí mượn theo ngày giao sách, lượt trả &amp; tiền phạt theo ngày trả sách.
                     </p>
+                    <p class="form-text mb-0">Trạng thái áp dụng cho tổng số phiếu và biểu đồ trạng thái.</p>
                 </form>
             </section>
 
@@ -321,6 +333,7 @@
         RETURNED: 'Đã trả',
         REJECTED: 'Từ chối',
         AVAILABLE: 'Có sẵn',
+        ONE_COPY_LEFT: 'Còn 1 bản',
         OUT_OF_STOCK: 'Hết sách',
         DISCONTINUED: 'Ngừng phục vụ',
         UNKNOWN: 'Chưa xác định'

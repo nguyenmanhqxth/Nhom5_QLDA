@@ -86,11 +86,22 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM Book b WHERE b.id=:id")
     java.util.Optional<Book> lockById(@Param("id") Long id);
-    interface StockCount { Book.BookStatus getStatus(); long getTotal(); }
-    interface CategoryNameCount { String getName(); long getTotal(); }
-    @Query("SELECT b.status AS status,COUNT(b) AS total FROM Book b GROUP BY b.status")
-    List<StockCount> countByStockStatus();
-    @Query("SELECT COALESCE(c.name,'Chưa phân loại') AS name,COUNT(b) AS total FROM Book b LEFT JOIN b.category c GROUP BY c.name ORDER BY c.name")
-    List<CategoryNameCount> countByCategoryName();
+    interface StockLevelCount { String getStatus(); long getTotal(); }
+    @Query("""
+        SELECT CASE
+            WHEN b.status = 'DISCONTINUED' THEN 'DISCONTINUED'
+            WHEN b.availableCopies <= 0 THEN 'OUT_OF_STOCK'
+            WHEN b.availableCopies = 1 THEN 'ONE_COPY_LEFT'
+            ELSE 'AVAILABLE'
+        END AS status, COUNT(b) AS total
+        FROM Book b
+        GROUP BY CASE
+            WHEN b.status = 'DISCONTINUED' THEN 'DISCONTINUED'
+            WHEN b.availableCopies <= 0 THEN 'OUT_OF_STOCK'
+            WHEN b.availableCopies = 1 THEN 'ONE_COPY_LEFT'
+            ELSE 'AVAILABLE'
+        END
+        """)
+    List<StockLevelCount> countByStockLevel();
 
 }
